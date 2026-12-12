@@ -4048,11 +4048,11 @@ async function persistReq(){
 }
 
 /* ================= pelatih AI ================= */
-let AIKEY = '', aiSeg = 'coach', aiMsgs = [], aiBusy = false, aiFin = false, aiGen = null;
+let AIKEY = '', aiSeg = 'coach', aiMsgs = [], aiBusy = false, aiFin = false, aiGen = null, aiFiles = [], aiMediaParts = [], aiMediaNames = [];
 async function loadAI(){ try { AIKEY = (await Store.get(KEYAI)) || ''; } catch (e) { AIKEY = ''; } }
-async function aiCall(system, messages){
+async function aiCall(system, messages, mediaParts = []){
   if (!AIKEY) throw new Error('Tambahkan Gemini API key di Menu > Atur > AI.');
-  const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 60000);
+  const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 120000);
   try {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
       method:'POST',
@@ -4060,8 +4060,8 @@ async function aiCall(system, messages){
       signal:ctrl.signal,
       body:JSON.stringify({
         systemInstruction:{ parts:[{ text:system }] },
-        contents:messages.map(m => ({ role:m.role === 'assistant' ? 'model' : 'user', parts:[{ text:m.content }] })),
-        generationConfig:{ maxOutputTokens:1000 }
+        contents:messages.map((m, i) => ({ role:m.role === 'assistant' ? 'model' : 'user', parts:[{ text:m.content }, ...(i === messages.length - 1 ? mediaParts : [])] })),
+        generationConfig:{ maxOutputTokens:2000 }
       })
     });
     const d = await r.json();
@@ -4069,6 +4069,54 @@ async function aiCall(system, messages){
     const txt = (d.candidates || []).flatMap(c => c.content && c.content.parts || []).filter(b => typeof b.text === 'string').map(b => b.text).join('\n').trim();
     if (!txt) throw new Error('kosong'); return txt;
   } finally { clearTimeout(to); }
+}
+function aiFileMime(file){
+  const allowed = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'text/plain', 'text/csv'];
+  if (allowed.includes((file.type || '').toLowerCase())) return file.type.toLowerCase();
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  return ({ jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp', pdf:'application/pdf', txt:'text/plain', csv:'text/csv', md:'text/plain' })[ext] || '';
+}
+function aiPickFiles(list){
+  const draft = $('#ai-in') ? $('#ai-in').value : '', picked = [], errors = [];
+  let total = aiFiles.reduce((sum, item) => sum + item.file.size, 0);
+  for (const file of Array.from(list || [])) {
+    const mime = aiFileMime(file);
+    if (!mime) { errors.push(file.name + ': format tidak didukung'); continue; }
+    if (file.size > 5 * 1024 * 1024) { errors.push(file.name + ': ukuran maksimal 5 MB'); continue; }
+    if (aiFiles.length + picked.length >= 3) { errors.push('Maksimal 3 file per pesan'); break; }
+    if (total + file.size > 8 * 1024 * 1024) { errors.push('Total ukuran lampiran maksimal 8 MB'); continue; }
+    picked.push({ file, mime }); total += file.size;
+  }
+  if (errors.length) toast(errors[0]);
+  if (picked.length) { aiFiles.push(...picked); renderMenu(); if ($('#ai-in')) $('#ai-in').value = draft; }
+}
+function aiRemoveFile(index){
+  const draft = $('#ai-in') ? $('#ai-in').value : '';
+  aiFiles.splice(index, 1); renderMenu(); if ($('#ai-in')) $('#ai-in').value = draft;
+}
+function aiClearMedia(){
+  const draft = $('#ai-in') ? $('#ai-in').value : '';
+  aiFiles = []; aiMediaParts = []; aiMediaNames = [];
+  renderMenu(); if ($('#ai-in')) $('#ai-in').value = draft;
+}
+function aiClearChat(){ aiMsgs = []; aiClearMedia(); }
+function aiBase64(buffer){
+  const bytes = new Uint8Array(buffer); let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+async function aiFileParts(files){
+  const parts = [];
+  for (let i = 0; i < files.length; i++) {
+    const { file, mime } = files[i], label = mime === 'application/pdf' ? 'PDF' : mime.slice(mime.indexOf('/') + 1).toUpperCase();
+    if (mime === 'text/plain' || mime === 'text/csv') {
+      const text = await file.text(), clipped = text.length > 20000;
+      parts.push({ text:`Isi lampiran ${i + 1} (${label}${clipped ? ', dipotong hingga 20.000 karakter' : ''}):\n${text.slice(0, 20000)}` });
+    } else {
+      parts.push({ text:`Lampiran ${i + 1} (${label})` }, { inlineData:{ mimeType:mime, data:aiBase64(await file.arrayBuffer()) } });
+    }
+  }
+  return parts;
 }
 const AIERR = 'Gemini tidak bisa dijangkau. Periksa koneksi, kuota, dan API key di Menu > Atur > AI.';
 function aiErrText(e){ const m = e && e.message ? String(e.message) : ''; return m && m !== 'kosong' ? 'Gemini: ' + m.slice(0, 220) : AIERR; }
@@ -4117,12 +4165,17 @@ function aiFinanceReport(){
 function aiHTML(){
   const seg = `<div class="seg">${[['coach', 'Pelatih'], ['chat', 'Tanya Gemini'], ['map', 'Buat peta']].map(([k, t]) => `<button class="${aiSeg === k ? 'on' : ''}" onclick="aiSeg='${k}';renderMenu()">${t}</button>`).join('')}</div>`;
   if (aiSeg === 'coach') return seg + `<div class="muted">Analisis lokal dari datamu, bekerja tanpa internet.</div>${insights().map(x => `<div class="ins"><div class="ii">${x.i}</div><div><b>${esc(x.t)}</b><span>${esc(x.d)}</span></div></div>`).join('')}<div class="row"><button class="btn pri" onclick="aiSeg='chat';aiSend('Berdasarkan datamu, beri 3 saran prioritas untuk minggu ini, singkat dan konkret.')">🤖 Minta saran dari Gemini</button></div>`;
-  if (aiSeg === 'chat') return seg + `<div class="muted">Ngobrol dengan Gemini. Ringkasan node dikirim sebagai konteks. Ringkasan keuangan hanya dikirim jika dicentang atau saat meminta laporan keuangan; yang dikirim berupa angka agregat, bukan catatan transaksi atau nama dompet.</div>
+  if (aiSeg === 'chat') return seg + `<div class="muted">Ngobrol dengan Gemini: hangat, santai, dan tetap jujur bahwa ini AI. Kamu bisa melampirkan gambar, PDF, TXT, atau CSV. Lampiran dikirim ke Google saat pesan dikirim dan dipakai lagi untuk pertanyaan lanjutan sampai dihapus atau halaman dimuat ulang.</div>
     <label class="inl" style="margin-top:10px"><input type="checkbox" ${aiFin ? 'checked' : ''} onchange="aiFin=this.checked"> <span style="color:var(--ink);font-size:14px">Sertakan keuangan: saldo, tren 6 bulan, kategori, anggaran</span></label>
     <div class="row"><button class="btn" ${aiBusy ? 'disabled' : ''} onclick="aiFinanceReport()">📊 Analisis keuangan</button></div>
-    <div class="chat" id="chat">${aiMsgs.map(m => `<div class="msg ${m.role === 'user' ? 'u' : 'a'}">${esc(m.content)}</div>`).join('')}${aiBusy ? '<div class="msg a">Berpikir…</div>' : ''}</div>
+    <div class="chat" id="chat">${aiMsgs.map(m => `<div class="msg ${m.role === 'user' ? 'u' : 'a'}">${esc(m.content)}${m.files && m.files.length ? `<div class="muted small">📎 ${m.files.map(esc).join(', ')}</div>` : ''}</div>`).join('')}${aiBusy ? '<div class="msg a">Sebentar ya, aku lagi membaca…</div>' : ''}</div>
+    <input id="ai-file-upload" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain,text/csv,.md" multiple style="display:none" onchange="aiPickFiles(this.files)">
+    <div class="row"><button class="btn" ${aiBusy ? 'disabled' : ''} onclick="document.getElementById('ai-file-upload').click()">📎 Lampirkan foto/file</button>${aiMediaNames.length ? `<button class="btn sm" onclick="aiClearMedia()">Lepas lampiran aktif</button>` : ''}</div>
+    <div class="muted small">Format JPG/PNG/WebP, PDF, TXT, CSV; maks. 3 file, 5 MB per file (total 8 MB). Isi TXT/CSV dibaca sampai 20.000 karakter. File tetap di sesi browser dan dikirim ke Google Gemini saat kamu mengirim pesan.</div>
+    ${aiFiles.length ? `<div class="muted small">Siap dikirim (maks. 3 file, 5 MB per file, total 8 MB): ${aiFiles.map((f, i) => `${esc(f.file.name)} (${fmtSize(f.file.size)}) <button class="btn sm" onclick="aiRemoveFile(${i})" aria-label="Hapus lampiran">×</button>`).join(' ')}</div>` : ''}
+    ${aiMediaNames.length ? `<div class="muted small">Lampiran aktif untuk pertanyaan lanjutan: ${aiMediaNames.map(esc).join(', ')}</div>` : ''}
     <div class="inl" style="margin-top:10px;align-items:flex-start"><textarea id="ai-in" placeholder="Tanya apa saja, misalnya: bagaimana supaya konsisten ngobrol tiap hari?" style="min-height:70px"></textarea>${emoBtn('ai-in', false)}</div>
-    <div class="row"><button class="btn" onclick="aiMsgs=[];renderMenu()">Bersihkan</button><button class="btn pri" ${aiBusy ? 'disabled' : ''} onclick="aiSend(document.getElementById('ai-in').value)">Kirim</button></div>`;
+    <div class="row"><button class="btn" onclick="aiClearChat()">Bersihkan</button><button class="btn pri" ${aiBusy ? 'disabled' : ''} onclick="aiSend(document.getElementById('ai-in').value)">Kirim</button></div>`;
   return seg + `<div class="muted">Ceritakan tujuanmu, Gemini menyusun cabang node lengkap dengan kolom data yang cocok. Kamu bisa meninjau dulu sebelum ditambahkan.</div>
     <label for="ai-g">Tujuanmu</label><textarea id="ai-g" placeholder="Contoh: Saya ingin lancar ngobrol bahasa Inggris dalam 3 bulan">${esc((aiGen && aiGen.goal) || '')}</textarea>
     <label for="ai-p">Pasang di bawah node</label>${sel('ai-p', [['', 'Tanpa induk (cabang baru)']].concat(S.nodes.map(n => [n.id, n.t])), '')}
@@ -4130,12 +4183,15 @@ function aiHTML(){
     ${aiGen && aiGen.items ? `<h3 class="cond">Hasil (${aiGen.items.length} node)</h3>${aiGen.items.map((it, i) => `<div class="rank"><span>${esc(it.i)}</span><span class="nm">${esc(it.t)}<br><span class="muted small">${TYPES[it.k]}, ${catOf(it.cat).n}${it.pr !== 'none' ? ', isian: ' + PRESETS[it.pr].n : ''}${it.p >= 0 ? ', di bawah ' + esc(aiGen.items[it.p].t) : ''}</span></span></div>`).join('')}<div class="row"><button class="btn pri" onclick="aiApply()">Tambahkan ke peta</button></div>` : ''}`;
 }
 async function aiSend(text){
-  text = String(text || '').trim(); if (!text || aiBusy) return;
-  aiMsgs.push({ role:'user', content:text.slice(0, 4000) }); aiMsgs = aiMsgs.slice(-8); aiBusy = true; if (tab !== 'menu' || sub !== 'ai') showTab('menu', 'ai'); else renderMenu();
+  text = String(text || '').trim(); const files = aiFiles.slice();
+  if (aiBusy || (!text && !files.length && !aiMediaParts.length)) return;
+  if (!text) text = files.length ? 'Tolong analisis lampiran ini.' : 'Tolong lanjutkan analisis lampiran terakhir.';
+  aiMsgs.push({ role:'user', content:text.slice(0, 4000), files:files.map(x => x.file.name) }); aiMsgs = aiMsgs.slice(-20); aiBusy = true; if (tab !== 'menu' || sub !== 'ai') showTab('menu', 'ai'); else renderMenu();
   try {
-    const sys = 'Kamu pelatih kebiasaan yang hangat dan praktis di dalam aplikasi Peta Misi. Jawab dalam bahasa Indonesia, singkat (maks 220 kata), konkret, tanpa basa-basi. Jika ringkasan Keuangan tersedia, analisis angka dan tren yang diberikan saja, jangan mengarang data. Saran keuangan bersifat umum, bukan nasihat profesional. Data pengguna:\n' + aiContext();
+    if (files.length) { aiMediaParts = await aiFileParts(files); aiMediaNames = files.map(x => x.file.name); aiFiles = []; }
+    const sys = 'Kamu adalah AI di Peta Misi yang hangat, perhatian, santai, dan suportif seperti sahabat dekat; boleh sedikit playful dan gunakan 1-3 emoji secara alami. Jujurlah bahwa kamu AI, jangan mengaku sebagai manusia atau pasangan nyata. Dengarkan dulu, tanggapi dengan empati, lalu beri saran konkret. Jangan sekadar menyetujui: uji asumsi dengan lembut, tunjukkan risiko atau sudut pandang lain, dan bedakan fakta dari dugaan. Ajukan satu pertanyaan lanjutan yang spesifik bila membantu. Jawab dalam bahasa Indonesia, biasanya 2-5 paragraf yang cukup rinci; pertanyaan sederhana boleh dijawab singkat. Jika ada lampiran, analisis isinya dan jujur bila ada bagian yang tak terbaca. Jika ringkasan Keuangan tersedia, gunakan angka yang diberikan saja dan jangan mengarang; saran keuangan bersifat umum, bukan nasihat profesional. Data pengguna:\n' + aiContext();
     const msgs = aiMsgs.slice(); while (msgs.length && msgs[0].role !== 'user') msgs.shift();
-    const r = await aiCall(sys, msgs); aiMsgs.push({ role:'assistant', content:r });
+    const r = await aiCall(sys, msgs, aiMediaParts); aiMsgs.push({ role:'assistant', content:r });
   } catch (e) { aiMsgs.push({ role:'assistant', content:aiErrText(e) }); }
   aiBusy = false; if (tab === 'menu' && sub === 'ai') renderMenu();
 }

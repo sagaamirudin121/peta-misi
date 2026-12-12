@@ -688,7 +688,7 @@ async function restoreHistory(snap){
   }
   for (const p of Photos.list) if (!desiredIds.has(p.id)) {
     if (Photos.mode === 'idb') await PhDb.del(p.id);
-    else if (Photos.mode === 'store') await Store.set(KEYPH + p.id, '');
+    else if (Photos.mode === 'store' && !(await Store.set(KEYPH + p.id, ''))) throw new Error('Gagal menghapus foto saat memulihkan riwayat.');
     phRevoke(p.id);
   }
   if (Photos.mode === 'idb') {
@@ -696,12 +696,12 @@ async function restoreHistory(snap){
   } else if (Photos.mode === 'store') {
     for (const p of desired) {
       const b = needed.get(p.id); if (!b) throw new Error('Data foto tidak tersedia untuk pemulihan.');
-      await Store.set(KEYPH + p.id, await blobToData(b));
+      if (!(await Store.set(KEYPH + p.id, await blobToData(b)))) throw new Error('Gagal menyimpan foto yang dipulihkan.');
     }
     if (!(await Store.set(KEYPHI, JSON.stringify(desired)))) throw new Error('Gagal menyimpan daftar foto yang dipulihkan.');
   }
   Photos.list = desired.map(normPhoto).filter(Boolean); Photos.blobs = needed;
-  Photos.urls.clear(); Photos.tus.forEach(u => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); }); Photos.tus.clear(); phReindex();
+  [Photos.urls, Photos.tus].forEach(m => { m.forEach(u => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); }); m.clear(); }); phReindex();
 }
 async function historyApply(from, to, action){
   clearTimeout(historyTimer); historyCapture();

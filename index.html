@@ -49,6 +49,10 @@ main{flex:1;position:relative;min-height:0;overflow:hidden}
 #mapc{position:absolute;inset:0;touch-action:none;display:block;user-select:none;-webkit-user-select:none}
 .chips{position:absolute;left:0;right:56px;top:0;z-index:3;display:flex;gap:6px;overflow-x:auto;padding:8px 10px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
+.link-hint{position:absolute;z-index:4;left:50%;top:54px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);padding:7px 9px 7px 12px;border:1px solid color-mix(in srgb,var(--cyan) 55%,var(--line));border-radius:999px;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.2);font-size:11px;white-space:nowrap;pointer-events:none}
+.link-hint[hidden]{display:none}
+.link-hint button{min-height:30px;padding:4px 10px;border:0;border-radius:999px;background:var(--cyan);color:var(--bg);font-size:11px;font-weight:750;pointer-events:auto}
+#bLink.on{border-color:var(--cyan);background:var(--cyan);color:var(--bg);box-shadow:0 0 16px color-mix(in srgb,var(--cyan) 50%,transparent)}
 .cc{flex:none;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--glass);font-size:12px;display:flex;gap:6px;align-items:center;min-height:32px}
 .cc i{width:9px;height:9px;border-radius:50%;display:block}.cc.on{border-color:var(--ink);font-weight:700}
 .tools{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:4;display:flex;flex-direction:column;gap:9px}
@@ -462,11 +466,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <div class="annbar" id="annbar"></div>
       <div class="tools" id="tools">
         <button class="tbtn pri" onclick="nodeForm(null, openId)" aria-label="Tambah node">➕</button>
+        <button class="tbtn" id="bLink" onclick="toggleLinkMode()" aria-label="Sambungkan node dengan gestur" aria-pressed="false">🔗</button>
         <button class="tbtn" id="b3d" onclick="toggle3D()" aria-label="Mode 3D">🧊</button>
         <button class="tbtn" onclick="recenter(true)" aria-label="Pusatkan peta">🎯</button>
         <button class="tbtn" id="bAnn" onclick="toggleAnn()" aria-label="Anotasi peta: lingkari dan beri nama">✏️</button>
         <button class="tbtn" onclick="toolsMenu()" aria-label="Opsi peta lainnya">⋯</button>
       </div>
+      <div id="linkHint" class="link-hint" hidden><span>🔗 Tarik dari satu node ke node lain</span><button onclick="toggleLinkMode()" aria-label="Selesai menyambungkan node">Selesai</button></div>
       <button id="exitFull" onclick="toggleFull()">Keluar layar penuh</button>
       <div id="sheet"></div>
     </section>
@@ -607,7 +613,7 @@ function blankFin(){
     rules:{ auto:false, pu:20, pd:10 } };
 }
 function blank(){
-  return { v:4, pilot:'Pilot', setup:false, created:today(), nodes:[], inbox:[], study:{ folders:['Umum'], notes:[] }, led:[], bosses:[], buys:[], freeze:0, frozen:[], ach:{}, mood:{}, jr:{}, foc:{}, ft:null, events:[], ann:[], lastBak:'',
+  return { v:4, pilot:'Pilot', setup:false, created:today(), nodes:[], links:[], inbox:[], study:{ folders:['Umum'], notes:[] }, led:[], bosses:[], buys:[], freeze:0, frozen:[], ach:{}, mood:{}, jr:{}, foc:{}, ft:null, events:[], ann:[], lastBak:'',
     shop:[{ id:'s1', t:'Nonton satu episode', i:'📺', cost:60 }, { id:'s2', t:'Jajan favorit', i:'🧋', cost:80 }, { id:'s3', t:'Main game satu jam', i:'🎮', cost:120 }, { id:'s4', t:'Hari santai penuh', i:'🛋️', cost:400 }],
     fin:blankFin(),
     set:{ snd:true, vol:.6, vib:true, bgmOn:false, bgmVol:.5, bgmShuf:false, bgmRep:'all', bgmCur:'g1', bgmAuto:false, bg:'auto', bgCustom:'', bgFx:'none', bgBright:100, bgGrade:'none', bgGrain:false, bgVig:true, bgQ:1, bgInt:70, bgFps:30, theme:'auto', m3d:false, orbit:false, labels:true, mini:true, notif:false, rec:[], edgeMode:'bawaan', edgeCol:'#4cd7ff', annOn:true, annCol:'#ffc857' } };
@@ -659,6 +665,7 @@ function normalize(raw){
   const ids = new Set(out.nodes.map(n => n.id));
   out.nodes.forEach(n => { if (n.p && !ids.has(n.p)) n.p = null; });
   out.nodes.forEach(n => { const seen = new Set([n.id]); let p = n.p; while (p) { if (seen.has(p)) { n.p = null; break; } seen.add(p); const q = out.nodes.find(x => x.id === p); p = q ? q.p : null; } });
+  out.links = normLinks(raw.links, out.nodes);
   if (v1) {
     out.nodes.forEach(n => { n.log.forEach(d => out.led.push({ t:'cek', id:n.id, d, xp:XPB[n.df], c:CB[n.df] })); if (n.dn) out.led.push({ t:'node', id:n.id, d:n.dn, xp:25 * n.df, c:15 * n.df }); });
     return out;
@@ -717,6 +724,17 @@ function normAnn(a){
     if (o.k === 'fh') { o.pts = (Array.isArray(x.pts) ? x.pts : []).filter(p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1])).slice(0, 400).map(p => [r1(+p[0]), r1(+p[1])]); o.cl = x.cl === 0 ? 0 : 1; }
     return o;
   }).filter(o => (o.k !== 'fh' || o.pts.length >= 2) && (o.k !== 'tx' || o.t.trim()));
+}
+function normLinks(a, nodes){
+  if (!Array.isArray(a)) return [];
+  const byId = new Map(nodes.map(n => [n.id, n])), seen = new Set();
+  return a.filter(x => x && typeof x.a === 'string' && typeof x.b === 'string' && x.a !== x.b && byId.has(x.a) && byId.has(x.b))
+    .slice(0, 1200).map(x => ({ id:String(x.id || uid()).slice(0, 40), a:x.a, b:x.b }))
+    .filter(x => {
+      const key = [x.a, x.b].sort().join('\u0000'), aNode = byId.get(x.a), bNode = byId.get(x.b);
+      if (seen.has(key) || aNode.p === bNode.id || bNode.p === aNode.id) return false;
+      seen.add(key); return true;
+    });
 }
 function normFin(f){
   const d = blankFin(); if (!f || typeof f !== 'object') return d;
@@ -2318,7 +2336,7 @@ function build(spec, p, out){
 }
 function applyTemplate(key){
   const out = []; build(TPL[key].t, null, out);
-  S.nodes = out; S.led = []; S.bosses = []; S.ach = {}; S.frozen = []; S.freeze = 0; S.buys = [];
+  S.nodes = out; S.links = []; S.led = []; S.bosses = []; S.ach = {}; S.frozen = []; S.freeze = 0; S.buys = [];
   autoLayout('radial');
 }
 function autoLayout(kind){
@@ -2392,6 +2410,7 @@ function set3D(on, instant){
 }
 function toggle3D(){ set3D(!S.set.m3d); toast(S.set.m3d ? 'Mode 3D aktif: seret untuk memutar, jepit untuk zoom.' : 'Kembali ke mode datar.'); sfx('tap'); }
 function toggleEdit(){
+  if (!edit && linkMode) { linkMode = false; syncLinkUI(); }
   if (!edit && annMode) toggleAnn();
   if (!edit && S.set.m3d) set3D(false);
   edit = !edit; mapDirty = true; closeModal(); toast(edit ? 'Mode geser: seret node untuk memindahkan, jepit dua jari (atau roda mouse) di node untuk mengubah ukurannya.' : 'Posisi tersimpan.');
@@ -2558,6 +2577,32 @@ function drawOrb(c, n, P, now){
   }
   c.restore();
 }
+function linkPath(c, a, b, bend){
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.max(1, Math.hypot(dx, dy)), curve = Math.min(56, len * .12) * (bend === undefined ? 1 : bend);
+  const cx = (a.x + b.x) / 2 - dy / len * curve, cy = (a.y + b.y) / 2 + dx / len * curve;
+  c.beginPath(); c.moveTo(a.x, a.y); c.quadraticCurveTo(cx, cy, b.x, b.y);
+  return { x:cx, y:cy };
+}
+function drawLinkEdges(c, P){
+  if (!S.links || !S.links.length) return;
+  c.save(); c.strokeStyle = COL.cyan; c.fillStyle = COL.cyan; c.lineWidth = 2; c.lineCap = 'round'; c.setLineDash([7, 6]); c.globalAlpha = .72;
+  S.links.forEach(l => {
+    const a = P.get(l.a), b = P.get(l.b); if (!a || !b) return;
+    c.globalAlpha = catF && find(l.a).cat !== catF && find(l.b).cat !== catF ? .2 : .72;
+    const m = linkPath(c, { x:a.sx, y:a.sy }, { x:b.sx, y:b.sy });
+    c.stroke(); c.setLineDash([]); c.beginPath(); c.arc(m.x, m.y, 3.2, 0, 6.283); c.fill(); c.setLineDash([7, 6]);
+  });
+  c.restore();
+}
+function drawLinkPreview(c, P){
+  if (g.mode !== 'link') return;
+  const a = P.get(g.from); if (!a) return;
+  const b = g.target && P.get(g.target), end = b ? { x:b.sx, y:b.sy } : { x:g.x, y:g.y };
+  c.save(); c.lineWidth = 3; c.lineCap = 'round'; c.setLineDash([6, 5]); c.strokeStyle = b ? COL.good : COL.cyan; c.globalAlpha = .95;
+  linkPath(c, { x:a.sx, y:a.sy }, end, .3); c.stroke(); c.setLineDash([]);
+  [[a, COL.cyan], ...(b ? [[b, COL.good]] : [])].forEach(([p, color]) => { c.beginPath(); c.arc(p.sx, p.sy, Math.max(18, 37 * p.s + 8), 0, 6.283); c.strokeStyle = color; c.lineWidth = 2.5; c.stroke(); });
+  c.restore();
+}
 function drawMini(c){
   MINI = null; if (!S.set.mini || S.nodes.length < 4 || openId) return;
   const w = 84, h = 84, x = 10, y = MH - h - 10, xs = S.nodes.map(n => n.x), ys = S.nodes.map(n => n.y);
@@ -2565,6 +2610,7 @@ function drawMini(c){
   const ox = x + w / 2 - (x0 + x1) / 2 * sc, oy = y + h / 2 - (y0 + y1) / 2 * sc;
   c.globalAlpha = .82; c.fillStyle = COL.panel; c.strokeStyle = COL.line; c.lineWidth = 1; c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, 10) : c.rect(x, y, w, h); c.fill(); c.stroke(); c.globalAlpha = 1;
   c.strokeStyle = COL.lock; c.lineWidth = 1; S.nodes.forEach(n => { const p = n.p && find(n.p); if (p) { c.beginPath(); c.moveTo(ox + p.x * sc, oy + p.y * sc); c.lineTo(ox + n.x * sc, oy + n.y * sc); c.stroke(); } });
+  if (S.links && S.links.length) { c.save(); c.strokeStyle = COL.cyan; c.lineWidth = 1.4; c.setLineDash([3, 2]); S.links.forEach(l => { const a = find(l.a), b = find(l.b); if (a && b) { c.beginPath(); c.moveTo(ox + a.x * sc, oy + a.y * sc); c.lineTo(ox + b.x * sc, oy + b.y * sc); c.stroke(); } }); c.restore(); }
   S.nodes.forEach(n => { c.fillStyle = status(n) === 'locked' ? COL.lock : catOf(n.cat).c; c.beginPath(); c.arc(ox + n.x * sc, oy + n.y * sc, 2.6, 0, 6.283); c.fill(); });
   if (cam.t3 < .3) { const vx0 = (0 - MW / 2 - cam.x) / cam.k, vx1 = (MW - MW / 2 - cam.x) / cam.k, vy0 = (0 - MH / 2 - cam.y) / cam.k, vy1 = (MH - MH / 2 - cam.y) / cam.k; c.strokeStyle = COL.accent; c.lineWidth = 1.5; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.strokeRect(ox + vx0 * sc, oy + vy0 * sc, (vx1 - vx0) * sc, (vy1 - vy0) * sc); c.restore(); }
   MINI = { x, y, w, h, ox, oy, sc };
@@ -2576,8 +2622,10 @@ function drawMap(now){
   drawAnnShapes(c);
   const P = new Map(); S.nodes.forEach(n => P.set(n.id, proj(n.x, n.y, ZM.get(n.id) || 0)));
   S.nodes.forEach(n => { const p = n.p && find(n.p); if (!p) return; const A = P.get(p.id), B = P.get(n.id), op = isOpen(n), col = edgeCol(p, n, op); drawEdge(c, A, B, op, clamp(((A.f + B.f) / 2 - .55) * 1.6 + .35, .3, 1) * (catF && n.cat !== catF && p.cat !== catF ? .25 : 1) * (!op && col !== COL.lock ? .6 : 1), col); });
+  drawLinkEdges(c, P);
   const arr = S.nodes.map(n => ({ n, p:P.get(n.id) })).sort((a, b) => b.p.z - a.p.z);
   arr.forEach(o => drawOrb(c, o.n, o.p, now));
+  drawLinkPreview(c, P);
   drawAnnLabels(c);
   hitList = arr.slice().reverse(); drawMini(c);
 }
@@ -2727,6 +2775,7 @@ function annColPick(){ pickT = null; $('#pbox').innerHTML = `<h3 class="cond" st
 function annColSet(v){ if (!HEX_RE.test(v)) return; S.set.annCol = v.toLowerCase(); save(); renderAnnBar(); closePick(); }
 function toggleAnn(){
   if (modalOn()) closeModal();
+  if (!annMode && linkMode) { linkMode = false; syncLinkUI(); }
   annMode = !annMode; annDraft = null; annSel = null;
   if (annMode) { if (S.set.m3d) set3D(false, true); edit = false; closeSheet(); if (S.set.annOn === false) S.set.annOn = true; if (tab !== 'map') showTab('map'); toast('Mode anotasi: seret untuk melingkari, ketuk anotasi untuk memberi nama. Dua jari untuk geser dan zoom.'); }
   else toast(S.ann.length ? 'Anotasi tersimpan.' : 'Mode anotasi selesai.');
@@ -2765,10 +2814,49 @@ function annDown(px, py){
   g = { mode:'adraw', hit:hit ? hit.id : null, sx:px, sy:py, moved:false }; annDraft = { k:annTool, a:w, b:w, pts:[[w.x, w.y]] };
 }
 /* ================= gestur ================= */
-const pts = new Map(); let g = { mode:null }, lastTap = { t:0, x:0, y:0 };
+const pts = new Map(); let g = { mode:null }, lastTap = { t:0, x:0, y:0 }, linkMode = false;
 const pdist = () => { const a = [...pts.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
 const pmid = () => { const a = [...pts.values()]; return { x:(a[0].x + a[1].x) / 2, y:(a[0].y + a[1].y) / 2 }; };
 function hitNode(px, py){ for (const o of hitList) { const R = 37 * o.p.s * (o.n.sz || 1); if (R >= 2.5 && Math.hypot(px - o.p.sx, py - o.p.sy) <= R + 8) return o.n; } return null; }
+function syncLinkUI(){
+  const b = $('#bLink'), hint = $('#linkHint');
+  if (b) { b.classList.toggle('on', linkMode); b.setAttribute('aria-pressed', String(linkMode)); }
+  if (hint) hint.hidden = !linkMode;
+  $('#v-map').classList.toggle('linking', linkMode); mapDirty = true;
+}
+function toggleLinkMode(){
+  if (modalOn()) closeModal();
+  if (!linkMode) {
+    if (tab !== 'map') showTab('map');
+    if (annMode) toggleAnn();
+    if (edit) edit = false;
+    closeSheet(); linkMode = true;
+    toast('Tarik dari node pertama lalu lepaskan di node tujuan.');
+  } else {
+    linkMode = false; if (g.mode === 'link') g = { mode:null }; dragging = pts.size > 0;
+    toast('Mode sambung selesai.');
+  }
+  syncLinkUI();
+}
+function connectNodes(aId, bId){
+  const a = find(aId), b = find(bId); if (!a || !b || a.id === b.id) { toast('Pilih dua node yang berbeda.'); return false; }
+  if (a.p === b.id || b.p === a.id) { toast('Keduanya sudah terhubung sebagai induk dan anak.'); return false; }
+  const exists = S.links.some(l => (l.a === a.id && l.b === b.id) || (l.a === b.id && l.b === a.id));
+  if (exists) { toast('Relasi visual antara kedua node sudah ada.'); return false; }
+  if (S.links.length >= 1200) { toast('Batas 1.200 relasi visual tercapai.'); return false; }
+  S.links.push({ id:uid(), a:a.id, b:b.id }); mapDirty = true; save(); sfx('save'); toast(`Relasi visual dibuat: ${a.t} ↔ ${b.t}`); return true;
+}
+function linkManager(){
+  const rows = S.links.map(l => {
+    const a = find(l.a), b = find(l.b); if (!a || !b) return '';
+    return `<div class="rank"><span style="color:var(--cyan);font-size:18px">╌</span><span class="nm">${esc(a.t)} <span class="muted">↔</span> ${esc(b.t)}</span><button class="btn sm warn" onclick="unlinkNodes('${esc(l.id)}')">Putus</button></div>`;
+  }).filter(Boolean).join('');
+  openModal(`<h2 class="cond" style="margin:0 0 4px">🔗 Relasi visual (${S.links.length})</h2><p class="muted">Garis ini hanya membantu mengelompokkan ide. Tidak mengubah induk-anak, progres, atau aturan buka misi.</p>${rows || '<div class="card">Belum ada relasi visual. Aktifkan 🔗 lalu tarik dari satu node ke node lain.</div>'}<div class="row"><button class="btn" onclick="closeModal()">Tutup</button><button class="btn pri" onclick="closeModal();toggleLinkMode()">＋ Sambungkan node</button></div>`);
+}
+function unlinkNodes(id){
+  if (!S.links.some(l => l.id === id)) return;
+  S.links = S.links.filter(l => l.id !== id); mapDirty = true; save(); linkManager(); toast('Relasi visual diputus.');
+}
 function miniSet(px, py){
   if (!MINI || cam.t3 > .3) return; const wx = (px - MINI.ox) / MINI.sc, wy = (py - MINI.oy) / MINI.sc;
   cam.x = -wx * cam.k; cam.y = -wy * cam.k; cam.tx = cam.ty = cam.tk = null; mapDirty = true;
@@ -2784,7 +2872,9 @@ mc.addEventListener('pointerdown', e => {
   if (pts.size > 2) return;
   if (MINI && px >= MINI.x && px <= MINI.x + MINI.w && py >= MINI.y && py <= MINI.y + MINI.h && cam.t3 < .3) { g = { mode:'mini' }; miniSet(px, py); return; }
   if (annMode) { annDown(px, py); dragging = true; return; }
-  const hit = hitNode(px, py); g = { mode:'pending', id:hit ? hit.id : null, sx:px, sy:py, px0:cam.x, py0:cam.y, moved:false, lx:px, ly:py, lt:e.timeStamp, svy:0, svp:0 };
+  const hit = hitNode(px, py);
+  if (linkMode && hit) { g = { mode:'link', from:hit.id, target:null, sx:px, sy:py, x:px, y:py, moved:false }; dragging = true; mapDirty = true; return; }
+  g = { mode:'pending', id:hit ? hit.id : null, sx:px, sy:py, px0:cam.x, py0:cam.y, moved:false, lx:px, ly:py, lt:e.timeStamp, svy:0, svp:0 };
   if (g.id && edit && S.nodes.length) { const n = find(g.id); g.nx = n.x; g.ny = n.y; }
   dragging = true;
 });
@@ -2793,6 +2883,10 @@ mc.addEventListener('pointermove', e => {
   if (g.mode === 'nsize') { if (pts.size >= 2) { const n = find(g.id); if (n) { n.sz = normSz(g.sz * pdist() / g.d); mapDirty = true; } } return; }
   if (g.mode === 'pinch' && pts.size >= 2) { const m = pmid(); cam.k = clamp(g.k * pdist() / g.d, .2, 3.5); cam.x = g.cx + (m.x - g.mx); cam.y = g.cy + (m.y - g.my); mapDirty = true; return; }
   if (g.mode === 'mini') { miniSet(px, py); return; }
+  if (g.mode === 'link') {
+    g.x = px; g.y = py; if (!g.moved && Math.hypot(px - g.sx, py - g.sy) > 8) g.moved = true;
+    const target = hitNode(px, py); g.target = target && target.id !== g.from ? target.id : null; mapDirty = true; return;
+  }
   if (g.mode === 'adraw') {
     if (!g.moved && Math.hypot(px - g.sx, py - g.sy) > 6) g.moved = true;
     const w = toWorld(px, py); annDraft.b = w;
@@ -2824,6 +2918,13 @@ function endPtr(e){
   pts.delete(e.pointerId);
   if (g.mode === 'pinch') { if (pts.size < 2) { g = { mode:null }; dragging = pts.size > 0; } return; }
   if (g.mode === 'nsize') { if (pts.size < 2) { const n = find(g.id); save(); if (n) { toast('Ukuran node ' + Math.round((n.sz || 1) * 100) + '%'); if (openId === n.id) fillSheet(n.id); } g = { mode:null }; dragging = pts.size > 0; } return; }
+  if (g.mode === 'link') {
+    const gesture = g, r = mc.getBoundingClientRect(), target = e.type === 'pointerup' ? hitNode(e.clientX - r.left, e.clientY - r.top) : null;
+    if (gesture.moved && target && target.id !== gesture.from) connectNodes(gesture.from, target.id);
+    else if (!gesture.moved && e.type === 'pointerup') { const n = find(gesture.from); if (n) openSheet(n.id); toast('Tarik jarimu dari node ini ke node tujuan.'); }
+    else if (gesture.moved && e.type === 'pointerup') toast('Lepaskan tepat di atas node tujuan.');
+    g = { mode:null }; dragging = pts.size > 0; mapDirty = true; return;
+  }
   if (g.mode === 'adraw') {
     if (!g.moved) { annDraft = null; mapDirty = true; if (g.hit) { annSel = g.hit; annForm(g.hit); } else { annSel = null; toast(ANN_HINT[annTool]); } }
     else annFinish();
@@ -2875,6 +2976,8 @@ function toolsMenu(){
   const b = (ic, t, fn, on) => `<button class="btn block" style="display:flex;gap:12px;align-items:center;margin-top:8px;text-align:left;${on ? 'border-color:var(--cyan)' : ''}" onclick="${fn}"><span style="font-size:22px">${ic}</span><span>${t}</span></button>`;
   openModal(`<h2 class="cond" style="margin:0 0 4px">Alat peta</h2>
     ${b('🔍', 'Cari node', 'searchNodes()')}
+    ${b('🔗', 'Sambungkan node dengan jari' + (linkMode ? ' (nyala)' : ''), 'closeModal();toggleLinkMode()', linkMode)}
+    ${b('╌', 'Kelola relasi visual (' + S.links.length + ')', 'linkManager()')}
     ${b('✏️', 'Anotasi: lingkari dan beri nama area' + (annMode ? ' (nyala)' : ''), 'toggleAnn()', annMode)}
     ${b('✋', 'Mode geser dan ubah ukuran node ' + (edit ? '(nyala)' : '(mati)'), 'toggleEdit()', edit)}
     ${b('🎨', 'Warna garis penghubung', 'edgeMenu()')}
@@ -2956,7 +3059,7 @@ function fillSheet(id){
 function delNode(id){
   if (!armed('n' + id)) { fillSheet(id); return; }
   const n = find(id); kids(id).forEach(c => c.p = n.p);
-  S.nodes = S.nodes.filter(x => x.id !== id); if (IMG[id]) setImg(id, null); if (Notes.data[id]) { delete Notes.data[id]; Notes.dirty.add(id); }
+  S.nodes = S.nodes.filter(x => x.id !== id); S.links = S.links.filter(x => x.a !== id && x.b !== id); if (IMG[id]) setImg(id, null); if (Notes.data[id]) { delete Notes.data[id]; Notes.dirty.add(id); }
   openId = null; $('#sheet').classList.remove('open'); zDirty = true; mapDirty = true; save(); refresh(); toast('Node dihapus.');
 }
 function nodeScreen(n){
@@ -4838,6 +4941,7 @@ function helpHTML(){
     + sec('Musik dan latar', 'Menu > Musik: pilih musik bawaan atau tambah lagu dari perangkat (tersimpan lokal). Menu > Tampilan: ganti latar seperti hujan, hutan tropis, awan, aurora.')
     + sec('📷 Foto progres', 'Dokumentasikan progres nyata di lembar node (bagian Dokumentasi), di formulir 📝 Isi data, di jurnal harian, dan di dalam catatan lewat tombol 🖼️. Ketuk foto untuk layar penuh: beri keterangan, ubah tanggal, pindahkan ke node lain, jadikan ikon node, unduh, atau hapus. Semua foto terkumpul di Menu > Galeri. Foto disimpan terpisah dari cadangan utama, jadi unduh juga lewat Atur > 📷 Unduh foto.')
     + sec('✏️ Anotasi peta', 'Ketuk ✏️ di sisi kanan peta. Pilih Lingkari, Kotak, atau Bebas lalu seret untuk melingkari sekelompok node, atau Teks untuk menamai wilayah. Setelah menggambar, beri nama, warna, jenis garis, ketebalan, dan isi transparan. Alat Pilih untuk menggeser, mengubah ukuran lewat pegangan ⤡, atau mengubah anotasi. Ketuk ✓ Selesai untuk kembali.')
+    + sec('🔗 Relasi visual antar-node', 'Ketuk ikon 🔗 di sisi kanan peta, lalu tarik dengan satu jari dari node pertama ke node tujuan. Garis putus-putus menandai relasi visual saja; hubungan ini tidak mengubah hierarki atau aturan misi. Kelola atau putuskan relasi melalui ⋯ > Kelola relasi visual.')
     + sec('🎨 Bingkai, ukuran, dan warna garis', 'Di lembar node, ➖ dan ➕ mengubah ukuran node (50 sampai 250 persen), dan 🎨 Bingkai memilih 8 bentuk (bulat, kotak, heksagon, wajik, perisai, oktagon, segel, bintang), 4 gaya garis, serta warnanya. Di mode geser (⋯ > ✋), jepit node dengan dua jari atau scroll mouse di atas node untuk mengubah ukurannya. Warna garis penghubung diatur di ⋯ > 🎨 Warna garis penghubung: ikut kategori, gradasi, status, pelangi per tingkat, atau satu warna, plus warna khusus per node.')
     + sec('📝 Catatan belajar', 'Di tab Catatan ada 9 template. Editor mendukung tabel dengan tambah baris/kolom, diagram konsep, referensi dengan DOI/URL, dan sketsa tangan. Asisten AI bisa merapikan gaya bahasa, meringkas, menjelaskan, mengembangkan, atau membuat diagram konsep. Teks hanya dikirim ke Google Gemini setelah kamu memilih aksi; hindari data sensitif dan verifikasi hasil serta referensi. Foto sketsa disimpan terpisah, jadi ekspor lewat Menu > Atur > Unduh foto.')
     + sec('Data jangka panjang', 'Data tersimpan otomatis dengan cadangan harian. Ekspor file lengkap sesekali dan simpan di tempat aman.');
@@ -5154,7 +5258,7 @@ function renderHUD(){
   $('#avInner').innerHTML = IMG.pilot ? `<img alt="" src="${IMG.pilot}">` : '🧑‍🚀';
 }
 function showTab(t, s){
-  studySaveNow(); $('#app').classList.remove('study-focus'); $('#app').classList.toggle('notes-mode', t === 'notes'); commitJr(); tab = t; sub = t === 'menu' ? (s || null) : null;
+  studySaveNow(); if (t !== 'map' && linkMode) { linkMode = false; syncLinkUI(); } $('#app').classList.remove('study-focus'); $('#app').classList.toggle('notes-mode', t === 'notes'); commitJr(); tab = t; sub = t === 'menu' ? (s || null) : null;
   $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
   $$('#dock button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   armKey = null; sfx('tap');

@@ -95,6 +95,11 @@ main{flex:1;position:relative;min-height:0;overflow:hidden}
 #dock button{flex:1;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid transparent;border-radius:14px;background:none;font-size:11.5px;color:var(--mute);padding:2px}
 #dock .ic{font-size:23px;line-height:1}
 #dock button.on{color:var(--ink);background:color-mix(in srgb,var(--accent) 18%,transparent);border-color:var(--accent);font-weight:700}
+#globalActions{position:absolute;left:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:7;display:flex;gap:7px}
+#globalActions button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(8px);font-size:19px;padding:0}
+#globalActions button:first-child{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+#globalActions button:disabled{opacity:.42;cursor:default}
+#app.full #globalActions{display:none}
 /* menu tiles */
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 .tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:104px;padding:12px 4px;border:0;border-left:3px solid var(--cyan);background:linear-gradient(160deg,color-mix(in srgb,var(--panel) 85%,var(--cyan)),var(--panel));color:var(--ink);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));font-size:13px}
@@ -318,6 +323,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <button data-tab="fin" onclick="showTab('fin')"><span class="ic">💰</span>Keuangan</button>
     <button data-tab="menu" onclick="showTab('menu')"><span class="ic">☰</span>Menu</button>
   </nav>
+  <div id="globalActions" aria-label="Aksi cepat">
+    <button onclick="quickCapture()" aria-label="Tangkap ide atau tugas">✚</button>
+    <button id="undoBtn" onclick="historyUndo()" aria-label="Urungkan perubahan" title="Urungkan">↶</button>
+    <button id="redoBtn" onclick="historyRedo()" aria-label="Ulangi perubahan" title="Ulangi">↷</button>
+  </div>
 </div>
 <div id="modal"><div id="mbox"></div></div>
 <div id="pick"><div id="pbox"></div></div>
@@ -435,7 +445,7 @@ function blankFin(){
     rules:{ auto:false, pu:20, pd:10 } };
 }
 function blank(){
-  return { v:3, pilot:'Pilot', setup:false, created:today(), nodes:[], led:[], bosses:[], buys:[], freeze:0, frozen:[], ach:{}, mood:{}, jr:{}, foc:{}, ft:null, events:[], ann:[], lastBak:'',
+  return { v:3, pilot:'Pilot', setup:false, created:today(), nodes:[], inbox:[], led:[], bosses:[], buys:[], freeze:0, frozen:[], ach:{}, mood:{}, jr:{}, foc:{}, ft:null, events:[], ann:[], lastBak:'',
     shop:[{ id:'s1', t:'Nonton satu episode', i:'📺', cost:60 }, { id:'s2', t:'Jajan favorit', i:'🧋', cost:80 }, { id:'s3', t:'Main game satu jam', i:'🎮', cost:120 }, { id:'s4', t:'Hari santai penuh', i:'🛋️', cost:400 }],
     fin:blankFin(),
     set:{ snd:true, vol:.6, vib:true, bgmOn:false, bgmVol:.5, bgmShuf:false, bgmRep:'all', bgmCur:'g1', bgmAuto:false, bg:'auto', bgCustom:'', bgFx:'none', bgBright:100, bgGrade:'none', bgGrain:false, bgVig:true, bgQ:1, bgInt:70, bgFps:30, theme:'auto', m3d:false, orbit:false, labels:true, mini:true, notif:false, rec:[], edgeMode:'bawaan', edgeCol:'#4cd7ff', annOn:true, annCol:'#ffc857' } };
@@ -473,12 +483,19 @@ function normalize(raw){
   const v1 = (raw.v || 1) < 2, out = blank();
   out.pilot = String(raw.pilot || 'Pilot').slice(0, 24); out.setup = true; out.created = cleanDate(raw.created) ? raw.created : today();
   out.nodes = raw.nodes.map(n => normNode(n, v1));
+  out.inbox = normInbox(raw.inbox);
   const ids = new Set(out.nodes.map(n => n.id));
   out.nodes.forEach(n => { if (n.p && !ids.has(n.p)) n.p = null; });
   out.nodes.forEach(n => { const seen = new Set([n.id]); let p = n.p; while (p) { if (seen.has(p)) { n.p = null; break; } seen.add(p); const q = out.nodes.find(x => x.id === p); p = q ? q.p : null; } });
   if (v1) {
     out.nodes.forEach(n => { n.log.forEach(d => out.led.push({ t:'cek', id:n.id, d, xp:XPB[n.df], c:CB[n.df] })); if (n.dn) out.led.push({ t:'node', id:n.id, d:n.dn, xp:25 * n.df, c:15 * n.df }); });
     return out;
+  }
+  function normInbox(a){
+    if (!Array.isArray(a)) return [];
+    return a.filter(x => x && typeof x.t === 'string' && x.t.trim()).slice(0, 500).map(x => ({
+      id:String(x.id || uid()).slice(0, 48), t:x.t.trim().slice(0, 600), c:Number(x.c) > 0 ? Number(x.c) : Date.now()
+    }));
   }
   out.led = (Array.isArray(raw.led) ? raw.led : []).filter(e => e && typeof e.t === 'string').map(e => ({ t:e.t, id:e.id, d:e.d, wk:e.wk, k:e.k, l:e.l, m:e.m, n:e.n, xp:Number(e.xp) || 0, c:Number(e.c) || 0 }));
   out.bosses = (Array.isArray(raw.bosses) ? raw.bosses : []).filter(b => b && cleanDate(b.s) && cleanDate(b.end)).map(b => ({ id:String(b.id || uid()), t:String(b.t || 'Boss').slice(0, 40), i:String(b.i || '👾').slice(0, 8), hp:clamp(parseInt(b.hp) || 10, 1, 999), s:b.s, end:b.end, days:clamp(parseInt(b.days) || 7, 1, 365), cat:CATS.some(c => c.k === b.cat) ? b.cat : '', won:cleanDate(b.won) ? b.won : null }));
@@ -634,7 +651,81 @@ async function pushBackup(why, force){
   await Store.set(KEYB, JSON.stringify(keep));
 }
 let saveT = null, saving = false, dirty = false;
-function save(){ dirty = true; saveState = Store.kind === 'memori' ? 'memori' : 'tunda'; renderDot(); clearTimeout(saveT); saveT = setTimeout(flush, 350); }
+let historyPast = [], historyFuture = [], historyCurrent = null, historyTimer = null, historyApplying = false;
+const HISTORY_LIMIT = 60;
+function historySnapshot(){
+  return { state:JSON.stringify(S), notes:JSON.stringify(Notes.data), imgs:JSON.stringify(IMG),
+    photos:JSON.stringify(Photos.list.map(phMeta)), photoBlobs:new Map(Photos.blobs) };
+}
+function sameHistory(a, b){ return a && b && a.state === b.state && a.notes === b.notes && a.imgs === b.imgs && a.photos === b.photos; }
+function historyButtons(){
+  const u = $('#undoBtn'), r = $('#redoBtn');
+  if (u) { u.disabled = !historyPast.length; u.title = historyPast.length ? 'Urungkan perubahan terakhir' : 'Belum ada perubahan untuk diurungkan'; }
+  if (r) { r.disabled = !historyFuture.length; r.title = historyFuture.length ? 'Ulangi perubahan yang diurungkan' : 'Tidak ada perubahan untuk diulangi'; }
+}
+function historySchedule(){
+  if (!historyCurrent || historyApplying) return;
+  clearTimeout(historyTimer); historyTimer = setTimeout(historyCapture, 550);
+}
+function historyCapture(){
+  clearTimeout(historyTimer);
+  if (!historyCurrent || historyApplying || !S) return;
+  const next = historySnapshot();
+  if (sameHistory(historyCurrent, next)) return;
+  historyPast.push(historyCurrent); if (historyPast.length > HISTORY_LIMIT) historyPast.shift();
+  historyCurrent = next; historyFuture = []; historyButtons();
+}
+function historyInit(){ historyPast = []; historyFuture = []; historyCurrent = historySnapshot(); historyButtons(); }
+async function restoreHistory(snap){
+  const desired = JSON.parse(snap.photos), desiredIds = new Set(desired.map(p => p.id));
+  const existingBlobs = new Map(Photos.blobs);
+  const needed = new Map();
+  for (const p of desired) {
+    let b = snap.photoBlobs.get(p.id) || existingBlobs.get(p.id);
+    if (!b && Photos.list.some(x => x.id === p.id)) b = await photoBlob(p.id);
+    if (!b && Photos.mode !== 'mem') throw new Error('Data foto tidak tersedia untuk pemulihan.');
+    if (b) needed.set(p.id, b);
+  }
+  for (const p of Photos.list) if (!desiredIds.has(p.id)) {
+    if (Photos.mode === 'idb') await PhDb.del(p.id);
+    else if (Photos.mode === 'store') await Store.set(KEYPH + p.id, '');
+    phRevoke(p.id);
+  }
+  if (Photos.mode === 'idb') {
+    for (const p of desired) await PhDb.put({ ...p, blob:needed.get(p.id) });
+  } else if (Photos.mode === 'store') {
+    for (const p of desired) {
+      const b = needed.get(p.id); if (!b) throw new Error('Data foto tidak tersedia untuk pemulihan.');
+      await Store.set(KEYPH + p.id, await blobToData(b));
+    }
+    if (!(await Store.set(KEYPHI, JSON.stringify(desired)))) throw new Error('Gagal menyimpan daftar foto yang dipulihkan.');
+  }
+  Photos.list = desired.map(normPhoto).filter(Boolean); Photos.blobs = needed;
+  Photos.urls.clear(); Photos.tus.forEach(u => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); }); Photos.tus.clear(); phReindex();
+}
+async function historyApply(from, to, action){
+  clearTimeout(historyTimer); historyCapture();
+  if (!from.length) return;
+  const target = from.pop(), current = historyCurrent;
+  try {
+    historyApplying = true;
+    await restoreHistory(target);
+    S = normalize(JSON.parse(target.state));
+    const restoredNotes = JSON.parse(target.notes), allIds = new Set([...Object.keys(Notes.data), ...Object.keys(restoredNotes)]);
+    Notes.data = restoredNotes; allIds.forEach(id => Notes.dirty.add(id));
+    IMG = JSON.parse(target.imgs); imgDirty = true; imgCache.clear();
+    to.push(current); if (to.length > HISTORY_LIMIT) to.shift();
+    historyCurrent = target; dirty = true; saveState = Store.kind === 'memori' ? 'memori' : 'tunda';
+    await flush(); applyTheme(); startBg(); initCam(); renderChips(); refresh();
+    toast(saveState === 'gagal' ? 'Perubahan diterapkan, tetapi gagal tersimpan.' : action === 'undo' ? 'Perubahan diurungkan.' : 'Perubahan dipulihkan.');
+  } catch (e) {
+    from.push(target); historyCurrent = current;
+    toast(e && e.message ? e.message : 'Riwayat tidak dapat dipulihkan.');
+  } finally { historyApplying = false; historyButtons(); }
+}
+function historyUndo(){ historyApply(historyPast, historyFuture, 'undo'); }
+function historyRedo(){ historyApply(historyFuture, historyPast, 'redo'); }
+function save(){ dirty = true; historySchedule(); saveState = Store.kind === 'memori' ? 'memori' : 'tunda'; renderDot(); clearTimeout(saveT); saveT = setTimeout(flush, 350); }
 async function flush(){
   clearTimeout(saveT);
   if (!dirty && !imgDirty && !Notes.dirty.size) return;
@@ -645,7 +736,7 @@ async function flush(){
     if (imgDirty) { imgDirty = false; ok = await Store.set(KEYI, JSON.stringify(IMG)) && ok; }
     if (dirty) {
       dirty = false;
-      if (S.lastBak !== today() && S.nodes.length) { S.lastBak = today(); await pushBackup('otomatis harian'); }
+      if (!historyApplying && S.lastBak !== today() && S.nodes.length) { S.lastBak = today(); await pushBackup('otomatis harian'); }
       ok = await Store.set(KEY, JSON.stringify(S)) && ok;
     }
     if (Notes.dirty.size) ok = (await flushNotes()) && ok;
@@ -2579,6 +2670,21 @@ function renderChips(){
   $('#chips').innerHTML = `<button class="cc ${catF ? '' : 'on'}" onclick="setCat(null)">Semua</button>` + CATS.map(c => `<button class="cc ${catF === c.k ? 'on' : ''}" onclick="setCat('${c.k}')"><i style="background:${c.c}"></i>${c.n}</button>`).join('');
 }
 function setCat(k){ catF = catF === k ? null : k; renderChips(); mapDirty = true; }
+function annListMenu(){
+  const kinds = { el:'Lingkaran / oval', rc:'Kotak', fh:'Coretan bebas', tx:'Teks' };
+  openModal(`<h2 class="cond" style="margin:0 0 4px">Anotasi peta (${S.ann.length})</h2>
+    <div class="muted">Bentuk dan coretan disimpan di peta bersama datanya. Pilih Lihat untuk memusatkan peta, atau Ubah untuk mengganti nama dan tampilannya.</div>
+    <div class="row"><button class="btn ${S.set.annOn !== false ? 'gold' : ''}" onclick="toggleSet('annOn');annListMenu()">👁️ Anotasi ${S.set.annOn !== false ? 'terlihat' : 'tersembunyi'}</button></div>
+    ${S.ann.length ? S.ann.map(a => `<div class="card" style="margin-top:8px"><div class="inl"><i style="width:14px;height:14px;border-radius:50%;background:${a.c};flex:none"></i><div style="flex:1;min-width:0"><b>${esc(a.t.trim() || kinds[a.k])}</b><div class="muted small">${kinds[a.k]} · ${Math.round(a.x)}, ${Math.round(a.y)}</div></div></div>
+      <div class="row"><button class="btn sm" onclick="annLocate('${a.id}')">Lihat di peta</button><button class="btn sm" onclick="annForm('${a.id}',false)">Ubah</button></div></div>`).join('') : '<div class="card" style="margin-top:10px;text-align:center"><b>Belum ada anotasi</b><div class="muted">Aktifkan ✏️ lalu seret di peta untuk membuat lingkaran, kotak, atau coretan.</div></div>'}
+    <div class="row"><button class="btn" onclick="closeModal()">Tutup</button></div>`);
+}
+function annLocate(id){
+  const a = annById(id); if (!a) return;
+  closeModal(); if (S.set.annOn === false) { S.set.annOn = true; save(); }
+  showTab('map'); const p = proj(a.x, a.y, 0);
+  cam.tx = -(p.sx - MW / 2); cam.ty = MH / 2 - p.sy; cam.tk = Math.max(cam.k, .85); mapDirty = true;
+}
 function toolsMenu(){
   const b = (ic, t, fn, on) => `<button class="btn block" style="display:flex;gap:12px;align-items:center;margin-top:8px;text-align:left;${on ? 'border-color:var(--cyan)' : ''}" onclick="${fn}"><span style="font-size:22px">${ic}</span><span>${t}</span></button>`;
   openModal(`<h2 class="cond" style="margin:0 0 4px">Alat peta</h2>
@@ -2591,6 +2697,7 @@ function toolsMenu(){
     ${b('🏷️', 'Label node ' + (S.set.labels ? '(nyala)' : '(mati)'), 'toggleSet(\'labels\')', S.set.labels)}
     ${b('🗺️', 'Peta mini ' + (S.set.mini ? '(nyala)' : '(mati)'), 'toggleSet(\'mini\')', S.set.mini)}
     ${b('👁️', 'Tampilkan anotasi ' + (S.set.annOn !== false ? '(nyala)' : '(mati)'), 'toggleSet(\'annOn\')', S.set.annOn !== false)}
+    ${b('📋', 'Daftar anotasi peta (' + S.ann.length + ')', 'annListMenu()')}
     ${b('⛶', 'Layar penuh', 'closeModal();toggleFull()')}
     ${b('🌄', 'Ganti latar dan tampilan', 'closeModal();showTab(\'menu\',\'look\')')}`);
 }
@@ -2669,6 +2776,11 @@ function nodeScreen(n){
 let modalFn = null;
 function openModal(html, fn){ $('#mbox').innerHTML = html; $('#modal').classList.add('on'); modalFn = fn || null; $('#mbox').scrollTop = 0; }
 function modalOn(){ return $('#modal').classList.contains('on'); }
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || !(e.key.toLowerCase() === 'z' || (e.ctrlKey && e.key.toLowerCase() === 'y'))) return;
+  if (modalOn() || $('#pick').classList.contains('on') || e.target.closest('input,textarea,select,[contenteditable="true"]')) return;
+  e.preventDefault(); if (e.key.toLowerCase() === 'y' || e.shiftKey) historyRedo(); else historyUndo();
+});
 function closeModal(){ noteCommit(); commitJr(); annCommit(); stCommit(); efCleanup(); $$('#mbox textarea.jr-ta').forEach(t => t.remove()); $('#modal').classList.remove('on'); modalFn = null; }
 function reModal(){ if (modalOn() && modalFn) { commitJr(); const top = $('#mbox').scrollTop; modalFn(); $('#mbox').scrollTop = top; } }
 $('#modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal' && S && S.setup) closeModal(); });
@@ -2794,14 +2906,15 @@ function edgeReset(){ if (!armed('er')) { reModal(); return; } S.nodes.forEach(n
 /* ================= form node ================= */
 let NF = null;
 function nodeForm(id, parentId){
+  const prefill = !id ? quickNodePrefill : null; quickNodePrefill = null;
   const n = id ? find(id) : null, ex = n ? descendants(n.id) : new Set();
   const pa = !n && parentId ? find(parentId) : null;
-  NF = { id:n ? n.id : uid(), sch:n ? JSON.parse(JSON.stringify(n.sch)) : [], img:undefined, hasEn:n ? n.en.length > 0 : false, fr:n ? n.fr || 'bulat' : pa ? pa.fr || 'bulat' : 'bulat', fs:n ? n.fs || 'tunggal' : pa ? pa.fs || 'tunggal' : 'tunggal', fc:n ? n.fc || '' : pa ? pa.fc || '' : '', ec:n ? n.ec || '' : '', sz:n ? n.sz || 1 : 1 };
+  NF = { id:n ? n.id : uid(), inboxId:prefill ? prefill.id : '', sch:n ? JSON.parse(JSON.stringify(n.sch)) : [], img:undefined, hasEn:n ? n.en.length > 0 : false, fr:n ? n.fr || 'bulat' : pa ? pa.fr || 'bulat' : 'bulat', fs:n ? n.fs || 'tunggal' : pa ? pa.fs || 'tunggal' : 'tunggal', fc:n ? n.fc || '' : pa ? pa.fc || '' : '', ec:n ? n.ec || '' : '', sz:n ? n.sz || 1 : 1 };
   ST = { o:NF, live:false, st:n ? status(n) : 'active' };
   const popts = [['', 'Tanpa induk (selalu terbuka)']].concat(S.nodes.filter(x => !n || (x.id !== n.id && !ex.has(x.id))).map(x => [x.id, x.t]));
   const k = n ? n.k : 'habit';
   openModal(`<h2 class="cond" style="margin:0 0 4px">${n ? 'Ubah node' : 'Node baru'}</h2>
-    <label for="f-t">Nama</label><div class="inl"><input id="f-t" maxlength="60" value="${n ? esc(n.t) : ''}" placeholder="Contoh: Ngobrol dengan teman baru">${emoBtn('f-t', false)}</div>
+    <label for="f-t">Nama</label><div class="inl"><input id="f-t" maxlength="60" value="${n ? esc(n.t) : prefill ? esc(prefill.t) : ''}" placeholder="Contoh: Ngobrol dengan teman baru">${emoBtn('f-t', false)}</div>
     <label for="f-i">Ikon (emoji)</label><div class="inl"><input id="f-i" maxlength="8" value="${n ? esc(n.i) : '⭐'}" oninput="stPreview()">${emoBtn('f-i', true)}</div>
     <div class="picks">${['⏰', '💪', '📚', '📖', '🌙', '💧', '🧘', '🏃', '💬', '✍️', '🎯', '💰', '🧠', '🎨', '🎧', '🌱'].map(i => `<button type="button" onclick="document.getElementById('f-i').value='${i}';stPreview()">${i}</button>`).join('')}</div>
     <label>Gambar di dalam orb (opsional)</label>
@@ -2873,6 +2986,7 @@ function saveNode(id){
   let n;
   if (id) { n = find(id); Object.assign(n, vals); n.en = normEntries(n.en, n.sch); }
   else { const sp = freeSpot(vals.p ? find(vals.p) : null); n = { id:NF.id, ...vals, img:false, x:sp.x, y:sp.y, log:[], dn:null, en:[] }; S.nodes.push(n); }
+  if (!id && NF.inboxId) S.inbox = S.inbox.filter(x => x.id !== NF.inboxId);
   if (NF.img !== undefined) { if (NF.img) { n.img = true; setImg(n.id, NF.img); } else { n.img = false; setImg(n.id, null); } }
   if (!nodeDoneAt(n) && isComplete(n)) { const logs = nodeLogs(n); if (logs.length) n.dn = logs[logs.length - 1]; }
   zDirty = true; mapDirty = true;
@@ -3318,17 +3432,20 @@ async function phPut(m, blob){
     else if (Photos.mode === 'store' && !(await Store.set(KEYPH + m.id, await blobToData(blob)))) return false;
     Photos.list.push(m); Photos.blobs.set(m.id, blob);
     if (!(await phSaveIdx())) { Photos.list.pop(); Photos.blobs.delete(m.id); await Store.set(KEYPH + m.id, ''); return false; }
-    phReindex(); return true;
+    phReindex(); historySchedule(); return true;
   } catch (e) { return false; }
 }
 async function phUpdate(p){
-  phReindex();
+  phReindex(); historySchedule();
   try { if (Photos.mode === 'idb') { const b = await photoBlob(p.id); if (b) await PhDb.put({ ...phMeta(p), blob:b }); } else await phSaveIdx(); } catch (e) { toast('Gagal menyimpan perubahan foto.'); }
   phReindex();
 }
 async function phDelete(id){
+  if (historyCurrent && Photos.list.some(p => p.id === id)) {
+    const b = await photoBlob(id); if (b) historyCurrent.photoBlobs.set(id, b);
+  }
   try { if (Photos.mode === 'idb') await PhDb.del(id); else if (Photos.mode === 'store') await Store.set(KEYPH + id, ''); } catch (e) {}
-  Photos.list = Photos.list.filter(p => p.id !== id); Photos.blobs.delete(id); phRevoke(id); await phSaveIdx(); phReindex();
+  Photos.list = Photos.list.filter(p => p.id !== id); Photos.blobs.delete(id); phRevoke(id); await phSaveIdx(); phReindex(); historySchedule();
 }
 function cvBlob(cv, type, q){ return new Promise(res => { try { cv.toBlob(b => res(b), type, q); } catch (e) { res(null); } }); }
 async function encodeCv(cv, q){ let b = await cvBlob(cv, 'image/webp', q); if (!b || b.type !== 'image/webp') b = await cvBlob(cv, 'image/jpeg', Math.min(.92, q + .04)); return b; }
@@ -3995,7 +4112,7 @@ function pickFile(accept, multiple, handler){
 }
 
 /* ================= menu ================= */
-const MENU = [['boss', '👾', 'Boss'], ['stats', '📊', 'Statistik'], ['shop', '🛒', 'Toko'], ['ach', '🏆', 'Prestasi'], ['music', '🎵', 'Musik'], ['ai', '🤖', 'Pelatih AI'], ['journal', '📓', 'Jurnal'], ['gallery', '📷', 'Galeri'], ['look', '🌄', 'Tampilan'], ['focus', '⏱️', 'Fokus'], ['share', '📤', 'Bagikan'], ['set', '⚙️', 'Atur'], ['help', '❓', 'Bantuan']];
+const MENU = [['inbox', '📥', 'Inbox'], ['boss', '👾', 'Boss'], ['stats', '📊', 'Statistik'], ['shop', '🛒', 'Toko'], ['ach', '🏆', 'Prestasi'], ['music', '🎵', 'Musik'], ['ai', '🤖', 'Pelatih AI'], ['journal', '📓', 'Jurnal'], ['gallery', '📷', 'Galeri'], ['look', '🌄', 'Tampilan'], ['focus', '⏱️', 'Fokus'], ['share', '📤', 'Bagikan'], ['set', '⚙️', 'Atur'], ['help', '❓', 'Bantuan']];
 let lastMenuSub = null;
 function tileGo(k){ if (k === 'focus') focusStart(''); else if (k === 'share') shareCard(); else showTab('menu', k); }
 function renderMenu(){
@@ -4004,11 +4121,51 @@ function renderMenu(){
     const L = levelOf(totalXP());
     html = `<h2 class="cond">Menu</h2><div class="muted">${esc(S.pilot)}, level ${L} ${rankOf(L)}. Ketuk kotak untuk membuka.</div><div class="tiles">${MENU.map(([k, ic, t], i) => `<button class="tile ${i % 5 === 0 ? 'hot' : i % 5 === 3 ? 'gd' : ''}" onclick="tileGo('${k}')"><span class="ti">${ic}</span>${t}</button>`).join('')}</div>`;
   } else {
-    const m = MENU.find(x => x[0] === sub), fns = { boss:renderBoss, stats:renderStats, shop:shopHTML, ach:achHTML, music:musicHTML, ai:aiHTML, journal:renderJournal, gallery:galleryHTML, look:lookHTML, set:setHTML, help:helpHTML };
+    const m = MENU.find(x => x[0] === sub), fns = { inbox:renderInbox, boss:renderBoss, stats:renderStats, shop:shopHTML, ach:achHTML, music:musicHTML, ai:aiHTML, journal:renderJournal, gallery:galleryHTML, look:lookHTML, set:setHTML, help:helpHTML };
     html = `<button class="back" onclick="showTab('menu')">‹ Menu</button><h2 class="cond">${m ? m[1] + ' ' + m[2] : ''}</h2>${fns[sub] ? fns[sub]() : ''}`;
   }
   el.innerHTML = html; el.scrollTop = top; lastMenuSub = sub;
   if (sub === 'music') { updSeek(); fillStorage(); } if (sub === 'set') fillBackups();
+}
+let quickNodePrefill = null;
+function quickCapture(){
+  openModal(`<h2 class="cond" style="margin:0 0 4px">Tangkap cepat</h2><div class="muted">Tulis ide atau tugas dulu. Nanti kamu bisa memilih induknya saat menjadikannya node.</div>
+    <label for="quick-text">Apa yang ingin kamu ingat?</label><input id="quick-text" maxlength="600" placeholder="Contoh: cari ide hadiah ulang tahun" onkeydown="if(event.key==='Enter'){event.preventDefault();quickCaptureSave()}">
+    <div class="row"><button class="btn" onclick="closeModal()">Batal</button><button class="btn pri" onclick="quickCaptureSave()">Simpan ke Inbox</button></div>`);
+  setTimeout(() => { const el = $('#quick-text'); if (el) el.focus(); }, 80);
+}
+function quickCaptureSave(){
+  const el = $('#quick-text'), t = el ? el.value.trim() : '';
+  if (!t) { toast('Tulis ide atau tugas dulu.'); return; }
+  S.inbox.unshift({ id:uid(), t:t.slice(0, 600), c:Date.now() }); S.inbox = S.inbox.slice(0, 500);
+  closeModal(); save(); if (tab === 'menu' && sub === 'inbox') renderMenu(); toast('Tersimpan di Inbox 📥');
+}
+function inboxParentOptions(){
+  const opts = [['', 'Node utama (tanpa induk)']], byParent = new Map();
+  S.nodes.forEach(n => { const k = n.p || ''; if (!byParent.has(k)) byParent.set(k, []); byParent.get(k).push(n); });
+  const walk = (parent, depth) => (byParent.get(parent) || []).sort((a, b) => a.t.localeCompare(b.t)).forEach(n => {
+    opts.push([n.id, `${'- '.repeat(Math.min(depth, 6))}${n.i} ${n.t}`]); walk(n.id, depth + 1);
+  });
+  walk('', 0);
+  return opts;
+}
+function renderInbox(){
+  const items = S.inbox || [], parents = inboxParentOptions();
+  return `<div class="muted">Simpan ide dan tugas tanpa perlu memilih node dulu. Pilih induk untuk menjadikannya node anak, atau biarkan sebagai node utama.</div>
+    <div class="row"><button class="btn pri" onclick="quickCapture()">✚ Tangkap ide/tugas</button></div>
+    ${items.length ? items.map(x => `<div class="card" style="margin-top:10px"><div class="inl" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>${esc(x.t)}</b><div class="muted small">${new Date(x.c).toLocaleString('id-ID')}</div></div><button class="btn sm warn" onclick="inboxDelete('${x.id}')">${armKey === 'ib' + x.id ? 'Yakin?' : 'Hapus'}</button></div>
+      <label for="ib-p-${x.id}">Jadikan node di bawah</label>${sel('ib-p-' + x.id, parents, '')}
+      <div class="row"><button class="btn" onclick="inboxPromote('${x.id}')">Buat node dari ide ini</button></div></div>`).join('') : '<div class="card" style="margin-top:12px;text-align:center"><div style="font-size:30px">📥</div><b>Inbox masih kosong</b><div class="muted">Gunakan tombol ✚ kapan saja untuk menangkap ide dalam beberapa detik.</div></div>'}`;
+}
+function inboxPromote(id){
+  const item = S.inbox.find(x => x.id === id); if (!item) return;
+  const parent = $('#ib-p-' + id);
+  quickNodePrefill = { id, t:item.t }; nodeForm(null, parent ? parent.value : null);
+}
+function inboxDelete(id){
+  if (!S.inbox.some(x => x.id === id)) return;
+  if (!armed('ib' + id)) { renderMenu(); return; }
+  S.inbox = S.inbox.filter(x => x.id !== id); save(); renderMenu();
 }
 
 /* ================= toko & prestasi ================= */
@@ -4553,7 +4710,7 @@ function initCam(){
   Store.init(); await loadData(); await loadImgs(); await loadAI(); await loadSongs(); await loadBgMedia(); await loadNotes(); await loadPhotos();
   readColors(); startBg(); renderChips(); sizeMap(); initCam(); zDirty = true; prepNodes();
   autoFreeze(); const rec = postRecurring(); if (rec.failed) toast('Transaksi berulang tertunda: ' + rec.failed);
-  recenter(false); refresh();
+  historyInit(); recenter(false); refresh();
   if (!S.setup) onboarding();
   if (S.ft) { if (S.ft.end <= Date.now()) focusDone(); else { renderFocus(); $('#focus').classList.add('on'); } }
   document.addEventListener('pointerdown', () => { if (S.set.bgmAuto && S.set.bgmOn && !bgmPlaying && !bgmTok) bgmPlay(S.set.bgmCur); else ac(); }, { once:true });

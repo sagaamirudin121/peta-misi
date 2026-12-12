@@ -263,8 +263,8 @@ label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
 .frs svg{width:32px;height:32px;display:block}
 .sw button.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink)}
 .sw button.auto{width:auto;border-radius:12px;padding:0 12px;height:36px;font-size:13px;background:var(--bg2);color:var(--ink)}
-.stprev{display:flex;gap:12px;align-items:center;margin-top:6px}
-.stprev canvas{flex:none;width:132px;height:132px;border-radius:14px;border:1px solid var(--line);background:var(--bg)}
+.stprev{display:flex;gap:14px;align-items:center;margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,var(--bg2),var(--panel))}
+.stprev canvas{flex:none;width:156px;height:156px;border-radius:16px;border:1px solid var(--line);background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--accent) 12%,var(--panel)),var(--bg2));box-shadow:0 8px 24px rgba(0,0,0,.16)}
 .szrow{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
 .szrow .btn{flex:none;min-width:48px}.szrow span{flex:1;text-align:center;min-width:90px}
 .edgeprev{display:block;height:8px;border-radius:4px;margin-top:8px}
@@ -376,7 +376,7 @@ const levelOf = x => Math.floor(Math.sqrt(Math.max(0, x) / 50)) + 1;
 const lvStart = L => 50 * (L - 1) * (L - 1);
 const rankOf = L => { let r = RANKS[0][1]; RANKS.forEach(([l, n]) => { if (L >= l) r = n; }); return r; };
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
-const FRN = { bulat:'Bulat', kotak:'Kotak', heksa:'Heksagon', wajik:'Wajik', perisai:'Perisai', oktagon:'Oktagon', segel:'Segel', bintang:'Bintang' }, FRAMES_K = Object.keys(FRN);
+const FRN = { bulat:'Bulat', kotak:'Kotak', heksa:'Heksagon', wajik:'Wajik', perisai:'Perisai', oktagon:'Oktagon', segel:'Segel', bintang:'Bintang', segitiga:'Segitiga', pentagon:'Pentagon', oval:'Oval', medali:'Medali', permata:'Permata', burst:'Bintang 12' }, FRAMES_K = Object.keys(FRN);
 const FSTY = { tunggal:'Tunggal', ganda:'Ganda', tebal:'Tebal', neon:'Neon' }, FSTY_K = Object.keys(FSTY);
 const normSz = v => { const x = Number(v); return isFinite(x) && x > 0 ? clamp(Math.round(x * 100) / 100, .5, 2.5) : 1; };
 const PALETTE = ['#4cd7ff', '#00b4d8', '#2f7bff', '#5b8def', '#7c5cff', '#b07cff', '#f06fb0', '#ff4d6d', '#ff6b6b', '#ff8a3d', '#ffa24b', '#ffc857', '#ffe66d', '#c6f26b', '#3ddc97', '#1fa971', '#2ec4b6', '#8bd3c7', '#ffffff', '#cfd8ee', '#97a4c8', '#5b6b93', '#8b5a2b', '#111827'];
@@ -404,8 +404,14 @@ let mapDirty = true, zDirty = true;
 const fresh = new Map();
 const find = id => S.nodes.find(n => n.id === id);
 const kids = id => S.nodes.filter(n => n.p === id);
-const isOpen = n => { if (!n.p) return true; const p = find(n.p); return p ? !!p.dn : true; };
-const status = n => !isOpen(n) ? 'locked' : n.dn ? 'done' : 'active';
+const nodeDoneAt = (n, date = today()) => {
+  if (!n.weekly) return !!n.dn && (!n.sd || n.dn >= n.sd);
+  const marked = (!!n.dn && (!n.sd || n.dn >= n.sd) && weekKey(n.dn) === weekKey(date)) ||
+    S.led.some(e => e.t === 'node' && e.id === n.id && cleanDate(e.d) && weekKey(e.d) === weekKey(date) && (!n.sd || e.d >= n.sd));
+  return marked && isComplete(n, date);
+};
+const isOpen = n => { if (!n.p) return true; const p = find(n.p); return p ? nodeDoneAt(p) : true; };
+const status = n => !isOpen(n) ? 'locked' : n.sd && today() < n.sd ? 'scheduled' : nodeDoneAt(n) ? 'done' : 'active';
 const isBig = n => !!n.big || n.rw > 0;
 const totalXP = () => S.led.reduce((a, e) => a + (e.xp || 0), 0);
 const coins = () => S.led.reduce((a, e) => a + (e.c || 0), 0);
@@ -459,7 +465,8 @@ function normNode(n, v1){
     dn:cleanDate(n.dn) ? n.dn : (log.length >= nn ? log[log.length - 1] : null),
     rw:Math.max(0, Math.round(Number(n.rw) || 0)), big:!!n.big, dl:cleanDate(n.dl) ? n.dl : '',
     sch, en:normEntries(n.en, sch), req:!!n.req && sch.length > 0, tg:Math.max(0, Number(n.tg) || 0), tgf:String(n.tgf || '').slice(0, 16),
-    sz:normSz(n.sz), fr:FRAMES_K.includes(n.fr) ? n.fr : 'bulat', fs:FSTY_K.includes(n.fs) ? n.fs : 'tunggal', fc:HEX_RE.test(n.fc) ? n.fc.toLowerCase() : '', ec:HEX_RE.test(n.ec) ? n.ec.toLowerCase() : '' };
+    sz:normSz(n.sz), fr:FRAMES_K.includes(n.fr) ? n.fr : 'bulat', fs:FSTY_K.includes(n.fs) ? n.fs : 'tunggal', fc:HEX_RE.test(n.fc) ? n.fc.toLowerCase() : '', ec:HEX_RE.test(n.ec) ? n.ec.toLowerCase() : '',
+    sd:cleanDate(n.sd) ? n.sd : '', weekly:!!n.weekly };
 }
 function normalize(raw){
   if (!raw || !Array.isArray(raw.nodes)) throw new Error('Format salah');
@@ -719,14 +726,16 @@ function autoFreeze(){
 }
 
 /* ================= data node ================= */
-function dataProg(n){
+function dataProg(n, asOf = today()){
   if (!(n.tg > 0)) return null;
   const f = n.sch.find(x => x.id === n.tgf && x.ty === 'num'); if (!f) return null;
-  const sum = n.en.reduce((a, e) => a + (Number(e.v[f.id]) || 0), 0);
+  const entries = n.en.filter(e => (!n.sd || e.d >= n.sd) && (!n.weekly || weekKey(e.d) === weekKey(asOf)));
+  const sum = entries.reduce((a, e) => a + (Number(e.v[f.id]) || 0), 0);
   return { sum, tg:n.tg, f };
 }
-const isComplete = n => { const dp = dataProg(n); return dp ? dp.sum >= dp.tg : n.log.length >= n.n; };
-const nodePct = n => { if (n.dn) return 100; const dp = dataProg(n); return clamp((dp ? dp.sum / dp.tg : n.log.length / n.n) * 100, 0, 100); };
+const nodeLogs = (n, asOf = today()) => n.log.filter(d => (!n.sd || d >= n.sd) && (!n.weekly || weekKey(d) === weekKey(asOf)));
+const isComplete = (n, asOf = today()) => { const dp = dataProg(n, asOf); return dp ? dp.sum >= dp.tg : nodeLogs(n, asOf).length >= n.n; };
+const nodePct = n => { if (nodeDoneAt(n)) return 100; const dp = dataProg(n); return clamp((dp ? dp.sum / dp.tg : nodeLogs(n).length / n.n) * 100, 0, 100); };
 function nodeAgg(n){
   const out = { count:n.en.length, words:0, nums:{}, rates:{} };
   n.sch.forEach(f => {
@@ -746,6 +755,7 @@ function entriesOn(d){ const out = []; S.nodes.forEach(n => n.en.forEach(e => { 
 function saveEntry(nid, eid, d, tm, v, newId, hasPh){
   const n = find(nid); if (!n) return 'Node tidak ditemukan.';
   if (!isOpen(n)) return 'Node masih terkunci.';
+  if (n.sd && d < n.sd && !eid) return 'Node ini baru aktif mulai ' + fmtDate(n.sd) + '.';
   const e0 = { d, tm:cleanTm(tm) ? tm : '', v, nt:'' };
   if (!entryFilled(n, e0) && !hasPh) return 'Isi minimal satu kolom atau tambahkan foto dulu.';
   const age = diffDays(d, today()); if (age < 0 || age > 365) return 'Tanggal di luar rentang (maks 1 tahun ke belakang).';
@@ -783,8 +793,14 @@ function syncSeed(date){
   return up;
 }
 function completeIfNeeded(n, date, r){
-  if (n.dn || !isComplete(n)) return;
-  n.dn = date; const big = isBig(n);
+  if (nodeDoneAt(n, date) || !isComplete(n, date)) return;
+  const awarded = n.weekly && S.led.some(e => e.t === 'node' && e.id === n.id && cleanDate(e.d) && weekKey(e.d) === weekKey(date));
+  if (!n.dn || date > n.dn) n.dn = date;
+  if (awarded) {
+    r.newKids = kids(n.id); r.completed = true;
+    return;
+  }
+  const big = isBig(n);
   S.led.push({ t:'node', id:n.id, d:date, xp:(big ? 50 : 25) * n.df, c:(big ? 30 : 15) * n.df });
   r.newKids = kids(n.id); r.newKids.forEach(c => fresh.set(c.id, performance.now()));
   setTimeout(() => { fresh.clear(); mapDirty = true; }, 1900);
@@ -793,6 +809,7 @@ function completeIfNeeded(n, date, r){
 }
 function applyCheck(id, date, mode){
   const n = find(id); if (!n || !isOpen(n)) return null;
+  if (n.sd && date < n.sd && !(mode === 'toggle' && n.log.includes(date))) { toast('Node ini baru aktif mulai ' + fmtDate(n.sd) + '.'); sfx('err'); return null; }
   const td = today(), age = diffDays(date, td);
   if (age < 0 || age > 365) { toast('Tanggal di luar rentang (maks 1 tahun ke belakang).'); sfx('err'); return null; }
   const r = { n, date, lv0:levelOf(totalXP()), added:false, undo:false, newKids:[], seedUp:0, wkUp:false, completed:false, claim:null };
@@ -800,7 +817,7 @@ function applyCheck(id, date, mode){
   if (i >= 0 && mode === 'toggle') {
     n.log.splice(i, 1); S.led = S.led.filter(e => !(e.t === 'cek' && e.id === id && e.d === date)); r.undo = true;
   } else if (i < 0) {
-    r.added = true; const maint = !!n.dn;
+    r.added = true; const maint = nodeDoneAt(n, date) || (!!n.dn && !n.weekly);
     n.log.push(date); n.log.sort();
     let m = age === 0 ? mult(nodeStreak(n, date)) : age <= 7 ? .5 : 0; if (maint) m *= .5;
     S.led.push({ t:'cek', id, d:date, xp:m ? Math.max(1, Math.round(XPB[n.df] * m)) : 0, c:m ? Math.max(1, Math.round(CB[n.df] * m)) : 0 });
@@ -949,7 +966,11 @@ function upcoming(days){
   for (let i = 0; i <= days; i++) {
     const d = addDays(td, i);
     eventsOn(d).forEach(e => out.push({ e, d }));
-    S.nodes.forEach(n => { if (n.dl === d && !n.dn && isOpen(n)) out.push({ node:n, d }); });
+    S.nodes.forEach(n => {
+      if (n.sd === d && isOpen(n)) out.push({ node:n, d, nodeDate:'start' });
+      if (n.weekly && n.sd !== d && d > td && dowOf(d) === 1 && (!n.sd || d >= n.sd) && isOpen(n)) out.push({ node:n, d, nodeDate:'weekly' });
+      if (n.dl === d && !nodeDoneAt(n, d) && isOpen(n)) out.push({ node:n, d, nodeDate:'deadline' });
+    });
     S.fin.recur.forEach(r => { if (Math.min(r.day, dim(d.slice(0, 7))) === +d.slice(8)) out.push({ rc:r, d }); });
   }
   return out;
@@ -1081,7 +1102,7 @@ const emTarget = () => { const p = S.fin.pots.darurat; return p.tg > 0 ? p.tg : 
 /* ================= pelatih lokal ================= */
 function insights(){
   const out = [], td = today(), st = streaks();
-  const act = S.nodes.filter(n => isOpen(n) && !n.dn);
+  const act = S.nodes.filter(n => isOpen(n) && (!n.sd || n.sd <= td) && !nodeDoneAt(n));
   if (!S.nodes.length) return [{ i:'🗺️', t:'Mulai dari peta', d:'Buat node pertamamu dari tab Peta, atau pilih paket awal di Menu > Atur.' }];
   if (st.cur >= 3 && checkedToday() === 0) out.push({ i:'🔥', t:'Streak ' + st.cur + ' hari terancam', d:'Belum ada centang hari ini. Satu node kecil saja sudah menjaga streak-mu.' });
   const stale = act.filter(n => n.log.length && diffDays(n.log[n.log.length - 1], td) >= 7);
@@ -1092,9 +1113,9 @@ function insights(){
   const catC = CATS.map(c => ({ c, n:S.nodes.filter(n => n.cat === c.k && isOpen(n)).length, l:S.nodes.filter(n => n.cat === c.k).reduce((a, n) => a + n.log.length, 0) }));
   const weak = catC.filter(x => x.n > 0).sort((a, b) => a.l - b.l)[0];
   if (weak && totalChecks() >= 10) out.push({ i:'⚖️', t:'Atribut ' + weak.c.n + ' tertinggal', d:'Kategori ini paling sedikit dicentang. Coba satu sesi kecil minggu ini.' });
-  const late = S.nodes.filter(n => n.dl && !n.dn && isOpen(n) && n.dl < td);
+  const late = S.nodes.filter(n => n.dl && !nodeDoneAt(n) && isOpen(n) && n.dl < td);
   if (late.length) out.push({ i:'⏰', t:'Tenggat terlewat', d:late.slice(0, 3).map(n => n.t).join(', ') + '. Selesaikan atau ubah tenggatnya.' });
-  const soon = S.nodes.filter(n => n.dl && !n.dn && isOpen(n) && n.dl >= td && diffDays(td, n.dl) <= 3);
+  const soon = S.nodes.filter(n => n.dl && !nodeDoneAt(n) && isOpen(n) && n.dl >= td && diffDays(td, n.dl) <= 3);
   if (soon.length) out.push({ i:'📌', t:'Tenggat dekat', d:soon.map(n => n.t + ' (' + fmtDate(n.dl) + ')').join(', ') });
   const od = overdueTodos(); if (od.length) out.push({ i:'📋', t:od.length + ' tugas kalender terlewat', d:od.slice(0, 3).map(e => e.t).join(', ') });
   const wn = S.nodes.filter(n => n.en.length >= 3);
@@ -2029,7 +2050,7 @@ const TPL = {
 };
 function build(spec, p, out){
   const [t, i, k, c, df, n, w, ch, pr, req] = spec, id = uid(), sch = presetSchema(pr || 'none');
-  out.push({ id, t, i, img:false, k, cat:c, df, n, w, p, x:0, y:0, d:'', log:[], dn:null, rw:0, big:false, dl:'', sch, en:[], req:!!req && sch.length > 0, tg:0, tgf:'' });
+  out.push({ id, t, i, img:false, k, cat:c, df, n, w, p, x:0, y:0, d:'', log:[], dn:null, rw:0, big:false, dl:'', sd:'', weekly:false, sch, en:[], req:!!req && sch.length > 0, tg:0, tgf:'' });
   ch.forEach(s => build(s, id, out));
 }
 function applyTemplate(key){
@@ -2166,7 +2187,7 @@ function edgeCol(p, n, open){
   switch (S.set.edgeMode) {
     case 'kategori': return catOf(n.cat).c;
     case 'gradasi': return [catOf(p.cat).c, catOf(n.cat).c];
-    case 'status': return !open ? COL.lock : n.dn ? COL.gold : COL.accent;
+    case 'status': return !open ? COL.lock : nodeDoneAt(n) ? COL.gold : COL.accent;
     case 'pelangi': { const d = DEP.get(n.id) || 1; return [hueCol(d - 1), hueCol(d)]; }
     case 'satu': return S.set.edgeCol || COL.cyan;
   }
@@ -2199,6 +2220,12 @@ function frBuild(k){
   else if (k === 'heksa') p = frPoly(6, 1.08, -Math.PI / 2, .16);
   else if (k === 'wajik') p = frPoly(4, 1.22, -Math.PI / 2, .2);
   else if (k === 'oktagon') p = frPoly(8, 1.03, -Math.PI / 2 - Math.PI / 8, .1);
+  else if (k === 'segitiga') p = frPoly(3, 1.16, -Math.PI / 2, .12);
+  else if (k === 'pentagon') p = frPoly(5, 1.08, -Math.PI / 2, .14);
+  else if (k === 'medali') p = frPoly(10, 1.08, -Math.PI / 2 - Math.PI / 10, .08);
+  else if (k === 'burst') { const vs = []; for (let i = 0; i < 24; i++) { const a = -Math.PI / 2 + i * Math.PI / 12, r = i % 2 ? .88 : 1.15; vs.push([Math.cos(a) * r, Math.sin(a) * r]); } p = frRound(vs, .04, []); }
+  else if (k === 'oval') { for (let i = 0; i < 72; i++) { const a = -Math.PI / 2 + i / 72 * T; p.push([Math.cos(a) * .9, Math.sin(a) * 1.12]); } }
+  else if (k === 'permata') p = frRound([[-.72, -1.02], [.72, -1.02], [1.12, -.18], [0, 1.12], [-1.12, -.18]], .11, []);
   else if (k === 'bintang') { const vs = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .74 : 1.24; vs.push([Math.cos(a) * r, Math.sin(a) * r]); } p = frRound(vs, .13, []); }
   else if (k === 'segel') { for (let i = 0; i < 160; i++) { const a = -Math.PI / 2 + i / 160 * T, r = 1.02 + .075 * Math.cos(16 * (a + Math.PI / 2)); p.push([Math.cos(a) * r, Math.sin(a) * r]); } }
   else if (k === 'perisai') { p.push([0, -.96], [.68, -.96]); frQ(p, [.68, -.96], [.93, -.96], [.93, -.71], 5); p.push([.93, .1]); frQ(p, [.93, .1], [.9, .8], [0, 1.18], 12); frQ(p, [0, 1.18], [-.9, .8], [-.93, .1], 12); p.push([-.93, -.71]); frQ(p, [-.93, -.71], [-.93, -.96], [-.68, -.96], 5); }
@@ -2263,7 +2290,7 @@ function drawOrb(c, n, P, now){
     const ks = Math.sqrt(sz), mk = Math.max(1, ks), fs = clamp(13 * s * ks, 9, 17 * mk), yb = R * F.bot + fs + 4, gap = clamp(14 * s * ks, 10, 16 * mk), pc = lock ? 0 : Photos.cnt.get(n.id) || 0;
     c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = COL.bg;
     c.font = `600 ${fs}px system-ui,sans-serif`; const t1 = lock ? '???' : (n.t.length > 16 ? n.t.slice(0, 15) + '…' : n.t); c.strokeText(t1, 0, yb); c.fillStyle = lock ? COL.mute : COL.ink; c.fillText(t1, 0, yb);
-    c.font = `${clamp(11 * s * ks, 8, 14 * mk)}px system-ui,sans-serif`; const t2 = lock ? 'terkunci' : (n.dn ? 'tuntas ' : '') + (dataProg(n) ? fmtNum(dataProg(n).sum) + '/' + dataProg(n).tg + ' ' + dataProg(n).f.u : n.log.length + '/' + n.n) + (n.en.length ? '  ✎' + n.en.length : '') + (pc ? '  📷' + pc : '');
+    c.font = `${clamp(11 * s * ks, 8, 14 * mk)}px system-ui,sans-serif`; const t2 = lock ? 'terkunci' : st === 'scheduled' ? 'mulai ' + fmtDate(n.sd) : (nodeDoneAt(n) ? 'tuntas ' : '') + (dataProg(n) ? fmtNum(dataProg(n).sum) + '/' + dataProg(n).tg + ' ' + dataProg(n).f.u : nodeLogs(n).length + '/' + n.n) + (n.en.length ? '  ✎' + n.en.length : '') + (pc ? '  📷' + pc : '');
     c.strokeText(t2, 0, yb + gap); c.fillStyle = COL.mute; c.fillText(t2, 0, yb + gap);
   }
   c.restore();
@@ -2597,24 +2624,25 @@ function openSheet(id){ openId = id; fillSheet(id); $('#sheet').classList.add('o
 function fillSheet(id){
   const n = find(id); if (!n) return;
   const st = status(n), lock = st === 'locked', td = today(), par = n.p && find(n.p);
-  const stLabel = { locked:'terkunci', active:'sedang berjalan', done:'tuntas' }[st];
+  const stLabel = { locked:'terkunci', scheduled:'menunggu tanggal mulai', active:'sedang berjalan', done:'tuntas' }[st];
   let h = `<div class="grab"></div><div class="shead"><div class="av ${st}">${lock ? '?' : orbHTML(n)}</div><div style="min-width:0"><div class="stitle cond">${lock ? '???' : esc(n.t)}</div><div class="ssub">${isBig(n) ? 'Misi besar, ' : ''}${TYPES[n.k]}, ${stLabel}</div></div></div>`;
   if (lock) h += `<p class="muted">Tuntaskan “${par && isOpen(par) ? esc(par.t) : '???'}” dulu untuk membuka node ini.</p>`;
   else {
     const cc = catOf(n.cat), dp = dataProg(n), ag = n.en.length ? nodeAgg(n) : null;
-    h += `<div class="tags"><span class="tag" style="border-color:${cc.c};color:${cc.c}">${cc.n}</span><span class="tag">${DF[n.df]}</span>${n.w ? `<span class="tag">Target ${n.w}x seminggu</span>` : ''}${n.dl ? `<span class="tag" style="${n.dl < td && !n.dn ? 'border-color:var(--accent);color:var(--accent)' : ''}">Tenggat ${fmtDate(n.dl)}</span>` : ''}${n.rw ? `<span class="tag gold">Reward ${money(n.rw)}</span>` : ''}${n.req ? '<span class="tag">Wajib isi data</span>' : ''}</div>`;
+    h += `<div class="tags"><span class="tag" style="border-color:${cc.c};color:${cc.c}">${cc.n}</span><span class="tag">${DF[n.df]}</span>${n.weekly ? '<span class="tag">🔁 Ulang tiap pekan</span>' : ''}${n.sd ? `<span class="tag">Mulai ${fmtDate(n.sd)}</span>` : ''}${n.w ? `<span class="tag">Target ${n.w}x seminggu</span>` : ''}${n.dl ? `<span class="tag" style="${n.dl < td && !nodeDoneAt(n) ? 'border-color:var(--accent);color:var(--accent)' : ''}">Tenggat ${fmtDate(n.dl)}</span>` : ''}${n.rw ? `<span class="tag gold">Reward ${money(n.rw)}</span>` : ''}${n.req ? '<span class="tag">Wajib isi data</span>' : ''}</div>`;
     if (n.d) h += `<p style="margin:4px 0 8px;white-space:pre-wrap">${esc(n.d)}</p>`;
     h += `<div class="facts"><div><b class="cond">${nodeStreak(n)}</b>streak</div><div><b class="cond">${n.log.length}</b>centang</div><div><b class="cond">${n.en.length}</b>catatan</div></div>`;
-    if (dp) h += `<div class="muted">Target data: ${fmtNum(dp.sum)} dari ${fmtNum(dp.tg)} ${esc(dp.f.u)} (${esc(dp.f.t)})</div><div class="bar ${n.dn ? 'g' : ''}"><i style="width:${nodePct(n)}%"></i></div>`;
-    else h += `<div class="muted">${n.dn ? 'Tuntas, centang lanjutan tetap memberi setengah XP' : n.log.length + ' dari ' + n.n + ' centang'}</div><div class="bar ${n.dn ? 'g' : ''}"><i style="width:${nodePct(n)}%"></i></div>`;
+    if (dp) h += `<div class="muted">Target data${n.weekly ? ' pekan ini' : ''}: ${fmtNum(dp.sum)} dari ${fmtNum(dp.tg)} ${esc(dp.f.u)} (${esc(dp.f.t)})</div><div class="bar ${nodeDoneAt(n) ? 'g' : ''}"><i style="width:${nodePct(n)}%"></i></div>`;
+    else h += `<div class="muted">${nodeDoneAt(n) ? 'Tuntas, centang lanjutan tetap memberi setengah XP' : `${nodeLogs(n).length} dari ${n.n} centang${n.weekly ? ' pekan ini' : ''}`}</div><div class="bar ${nodeDoneAt(n) ? 'g' : ''}"><i style="width:${nodePct(n)}%"></i></div>`;
     if (n.w) { const wk = weekKey(td), wc = n.log.filter(d => weekKey(d) === wk).length; h += `<div class="muted">Minggu ini ${wc}/${n.w}</div><div class="bar c"><i style="width:${clamp(wc / n.w * 100, 0, 100)}%"></i></div>`; }
     h += `<div class="days">` + Array.from({ length:7 }, (_, i) => { const d = addDays(td, i - 6); return `<div class="day">${DAYS1[dowOf(d)]}<b class="${n.log.includes(d) ? 'on' : ''}" onclick="quickCheck('${n.id}','${d}')">${d.slice(8)}</b></div>`; }).join('') + `</div>`;
-    const done = n.log.includes(td), lab = n.k === 'misi' ? 'Tandai selesai' : n.k === 'pantang' ? 'Hari ini bersih' : 'Centang hari ini';
+    const done = n.log.includes(td), notStarted = !!n.sd && td < n.sd, lab = n.k === 'misi' ? 'Tandai selesai' : n.k === 'pantang' ? 'Hari ini bersih' : 'Centang hari ini';
+    if (notStarted) h += `<div class="muted small">Node ini mulai aktif ${fmtLong(n.sd)}.</div>`;
     if (n.sch.length) {
-      h += `<button class="btn pri block" onclick="entryForm('${n.id}',null,'${td}')">📝 Isi data hari ini</button>`;
-      if (!n.req) h += `<div class="row"><button class="btn" onclick="quickCheck('${n.id}','${td}')">${done ? 'Batalkan centang' : lab + ' saja'}</button></div>`;
-      else if (done) h += `<div class="row"><button class="btn" onclick="toggle('${n.id}','${td}')">Batalkan centang hari ini</button></div>`;
-    } else h += `<button class="btn pri block" onclick="toggle('${n.id}','${td}')">${done ? 'Batalkan centang hari ini' : lab}</button>`;
+      h += `<button class="btn pri block" ${notStarted ? 'disabled' : ''} onclick="entryForm('${n.id}',null,'${td}')">📝 Isi data hari ini</button>`;
+      if (!n.req) h += `<div class="row"><button class="btn" ${notStarted ? 'disabled' : ''} onclick="quickCheck('${n.id}','${td}')">${done ? 'Batalkan centang' : lab + ' saja'}</button></div>`;
+      else if (done) h += `<div class="row"><button class="btn" ${notStarted ? 'disabled' : ''} onclick="toggle('${n.id}','${td}')">Batalkan centang hari ini</button></div>`;
+    } else h += `<button class="btn pri block" ${notStarted ? 'disabled' : ''} onclick="toggle('${n.id}','${td}')">${done ? 'Batalkan centang hari ini' : lab}</button>`;
     h += phSection(n);
     h += noteSection(n);
     if (n.en.length) {
@@ -2698,7 +2726,7 @@ function swHTML(fn, cur, auto, autoLbl){
 let ST = null; const SZ_STEPS = [.5, .6, .7, .8, .9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.25, 2.5], PIMG = new Map();
 function stHTML(o){
   const z = Math.round((o.sz || 1) * 100);
-  return `<div class="stprev"><canvas id="st-orb" width="264" height="264" aria-label="Pratinjau node"></canvas><div class="muted small">Pratinjau bentuk, gaya, warna bingkai, dan ukuran. Lingkaran putus-putus menandai ukuran 100%.</div></div>
+  return `<div class="stprev"><canvas id="st-orb" width="312" height="312" aria-label="Pratinjau node"></canvas><div><b class="cond">Pratinjau langsung</b><div class="muted small">Lihat ikon, bentuk, warna, dan gaya bingkai sebelum menyimpan. Lingkaran putus-putus menandai ukuran standar.</div></div></div>
     <label>Bentuk bingkai</label><div class="frs" id="st-fr">${FRAMES_K.map(k => `<button type="button" class="${(o.fr || 'bulat') === k ? 'on' : ''}" onclick="stSet('fr','${k}')">${frSvg(k)}${FRN[k]}</button>`).join('')}</div>
     <label>Gaya bingkai</label><div class="chipsel" id="st-fs">${FSTY_K.map(k => `<button type="button" class="${(o.fs || 'tunggal') === k ? 'on' : ''}" onclick="stSet('fs','${k}')">${FSTY[k]}</button>`).join('')}</div>
     <label>Warna bingkai</label><div id="st-fc">${swHTML('stFc', o.fc, true, 'Otomatis (status)')}</div>
@@ -2723,8 +2751,8 @@ function stSync(k){
 }
 function prevImg(data){ if (!data) return null; let im = PIMG.get(data); if (!im) { im = new Image(); im.onload = () => { im.__ok = true; stPreview(); }; im.src = data; PIMG.set(data, im); if (PIMG.size > 12) PIMG.delete(PIMG.keys().next().value); } return im.__ok ? im : null; }
 function stPreview(){
-  const cv = $('#st-orb'); if (!cv || !ST) return; const o = ST.o, x = cv.getContext('2d'), k = cv.width / 132;
-  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.setTransform(k, 0, 0, k, 66 * k, 62 * k);
+  const cv = $('#st-orb'); if (!cv || !ST) return; const o = ST.o, x = cv.getContext('2d'), k = cv.width / 156;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.setTransform(k, 0, 0, k, 78 * k, 78 * k);
   const F = frameOf(o.fr), sz = o.sz || 1, R = 21 * sz, fsty = o.fs || 'tunggal', st = ST.st || 'active', bs = clamp(sz, .75, 1.7);
   const ink = st === 'locked' ? COL.lock : o.fc || (st === 'done' ? COL.gold : COL.line);
   if (Math.abs(sz - 1) > .01) { x.strokeStyle = COL.mute; x.globalAlpha = .45; x.setLineDash([3, 4]); x.lineWidth = 1; x.beginPath(); x.arc(0, 0, 21, 0, 6.283); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; }
@@ -2784,6 +2812,9 @@ function nodeForm(id, parentId){
     <label for="f-df">Kesulitan (menentukan XP)</label>${sel('f-df', [[1, 'Mudah, 10 XP'], [2, 'Sedang, 20 XP'], [3, 'Sulit, 35 XP']], n ? n.df : 2)}
     <div id="f-nw"><label for="f-n">Berapa centang sampai tuntas</label><input id="f-n" type="number" min="1" max="365" value="${n ? n.n : 7}">
     <label for="f-w">Target per minggu (0 = tanpa target)</label><input id="f-w" type="number" min="0" max="7" value="${n ? n.w : 0}"></div>
+    <label for="f-sd">Mulai aktif pada tanggal</label><input id="f-sd" type="date" value="${n ? n.sd || '' : today()}">
+    <label class="inl" style="margin-top:10px"><input id="f-weekly" type="checkbox" ${n && n.weekly ? 'checked' : ''}> <span style="color:var(--ink);font-size:14px">Ulangi otomatis setiap pekan</span></label>
+    <div class="muted small">Jika aktif, progres periode ini kembali mulai Senin. Riwayat dan total centang lama tetap tersimpan; node tuntas akan aktif lagi. Tanggal mulai membatasi kapan node pertama kali dapat dicentang.</div>
     <label for="f-dl">Tenggat (opsional)</label><input id="f-dl" type="date" value="${n ? n.dl : ''}">
     <label class="inl" style="margin-top:14px"><input id="f-big" type="checkbox" ${n && n.big ? 'checked' : ''}> <span style="color:var(--ink);font-size:14px">Misi besar (bonus XP besar dan tanda bintang)</span></label>
     <label for="f-rw">Reward uang saat tuntas (opsional, diambil dari Dana reward)</label><input id="f-rw" inputmode="numeric" value="${n && n.rw ? n.rw : ''}" placeholder="Contoh: 200000">
@@ -2835,7 +2866,7 @@ function saveNode(id){
   const k = $('#f-k').value, sch = normSchema(NF.sch), tgf = $('#f-tgf') ? $('#f-tgf').value : '', tg = $('#f-tg') ? parseFloat(String($('#f-tg').value).replace(',', '.')) || 0 : 0;
   const vals = { t, i:$('#f-i').value.trim() || '⭐', k, cat:$('#f-c').value, df:parseInt($('#f-df').value) || 2,
     n:k === 'misi' ? 1 : clamp(parseInt($('#f-n').value) || 1, 1, 365), w:k === 'misi' ? 0 : clamp(parseInt($('#f-w').value) || 0, 0, 7),
-    p:$('#f-p').value || null, d:$('#f-d').value.trim(), dl:cleanDate($('#f-dl').value) ? $('#f-dl').value : '', big:$('#f-big').checked, rw:parseAmt($('#f-rw').value),
+    p:$('#f-p').value || null, d:$('#f-d').value.trim(), sd:cleanDate($('#f-sd').value) ? $('#f-sd').value : '', weekly:$('#f-weekly').checked, dl:cleanDate($('#f-dl').value) ? $('#f-dl').value : '', big:$('#f-big').checked, rw:parseAmt($('#f-rw').value),
     sch, req:$('#f-req').checked && sch.length > 0, tgf:sch.some(f => f.id === tgf && f.ty === 'num') ? tgf : '', tg:0,
     fr:FRN[NF.fr] ? NF.fr : 'bulat', fs:FSTY[NF.fs] ? NF.fs : 'tunggal', fc:HEX_RE.test(NF.fc) ? NF.fc : '', ec:HEX_RE.test(NF.ec) ? NF.ec : '', sz:normSz(NF.sz) };
   if (vals.tgf) vals.tg = Math.max(0, tg);
@@ -2843,7 +2874,7 @@ function saveNode(id){
   if (id) { n = find(id); Object.assign(n, vals); n.en = normEntries(n.en, n.sch); }
   else { const sp = freeSpot(vals.p ? find(vals.p) : null); n = { id:NF.id, ...vals, img:false, x:sp.x, y:sp.y, log:[], dn:null, en:[] }; S.nodes.push(n); }
   if (NF.img !== undefined) { if (NF.img) { n.img = true; setImg(n.id, NF.img); } else { n.img = false; setImg(n.id, null); } }
-  if (!n.dn && n.log.length && isComplete(n)) n.dn = n.log[n.log.length - 1];
+  if (!nodeDoneAt(n) && isComplete(n)) { const logs = nodeLogs(n); if (logs.length) n.dn = logs[logs.length - 1]; }
   zDirty = true; mapDirty = true;
   evalAch().forEach(a => toast('Prestasi: ' + a.t));
   closeModal(); sfx('save'); save(); refresh(); toast(id ? 'Node diperbarui.' : 'Node ditambahkan.');
@@ -2957,15 +2988,15 @@ function exportNodeCsv(id){ const n = find(id); if (!n) return; if (!dlFile('dat
 /* ================= tab: hari ini ================= */
 function renderToday(){
   commitJr(); const act0 = document.activeElement, hadFocus = !!(act0 && act0.classList && act0.classList.contains('jr-ta') && $('#todayPage').contains(act0)), caret = hadFocus ? act0.selectionStart : 0;
-  const td = today(), act = S.nodes.filter(n => isOpen(n) && !n.dn), keep = S.nodes.filter(n => isOpen(n) && n.dn);
+  const td = today(), act = S.nodes.filter(n => isOpen(n) && (!n.sd || n.sd <= td) && !nodeDoneAt(n)), keep = S.nodes.filter(n => isOpen(n) && (!n.sd || n.sd <= td) && nodeDoneAt(n));
   const doneT = checkedToday(), C = 2 * Math.PI * 34, tot = act.length + keep.filter(n => n.log.includes(td)).length, pct = tot ? Math.min(1, doneT / tot) : 0;
   const row = n => {
-    const on = n.log.includes(td), s1 = nodeStreak(n), xp = Math.max(1, Math.round(XPB[n.df] * mult(s1 + 1) * (n.dn ? .5 : 1)));
-    const dp = dataProg(n), meta = `${catOf(n.cat).n}, ${DF[n.df]}${s1 ? ', streak ' + s1 : ''}${n.w ? ', minggu ini ' + n.log.filter(d => weekKey(d) === weekKey(td)).length + '/' + n.w : ''}${dp ? ', ' + fmtNum(dp.sum) + '/' + dp.tg + ' ' + dp.f.u : ''}`;
+    const on = n.log.includes(td), done = nodeDoneAt(n, td), s1 = nodeStreak(n), xp = Math.max(1, Math.round(XPB[n.df] * mult(s1 + 1) * (done ? .5 : 1)));
+    const dp = dataProg(n, td), meta = `${catOf(n.cat).n}, ${DF[n.df]}${n.weekly ? ', ulang tiap pekan' : ''}${n.sd ? ', mulai ' + fmtDate(n.sd) : ''}${s1 ? ', streak ' + s1 : ''}${n.w ? ', minggu ini ' + n.log.filter(d => weekKey(d) === weekKey(td)).length + '/' + n.w : ''}${dp ? ', ' + fmtNum(dp.sum) + '/' + dp.tg + ' ' + dp.f.u : ''}`;
     const btns = n.sch.length ? `<button class="tck" style="background:var(--accent);border-color:var(--accent);color:var(--onaccent)" onclick="event.stopPropagation();entryForm('${n.id}',null,'${td}')" aria-label="Isi data">📝</button>${n.req ? '' : `<button class="tck" style="${on ? 'background:var(--cyan);border-color:var(--cyan);color:var(--bg)' : ''}" onclick="event.stopPropagation();quickCheck('${n.id}','${td}')">${on ? '✓' : '+' + xp}</button>`}` : `<div class="tck">${on ? '✓' : '+' + xp}</div>`;
     return `<div class="trow ${on ? 'on' : ''}" onclick="${n.sch.length ? `openNodeFromToday('${n.id}')` : `quickCheck('${n.id}','${td}')`}"><div class="tav" style="border-color:${catOf(n.cat).c}">${orbHTML(n)}</div><div class="tt"><b>${esc(n.t)}</b><span>${esc(meta)}</span></div><div style="display:flex;gap:6px">${btns}</div></div>`;
   };
-  const qs = dqToday(), evs = eventsOn(td), od = overdueTodos(), dls = S.nodes.filter(n => n.dl && !n.dn && isOpen(n) && n.dl <= addDays(td, 3));
+  const qs = dqToday(), evs = eventsOn(td), od = overdueTodos(), dls = S.nodes.filter(n => n.dl && !nodeDoneAt(n) && isOpen(n) && n.dl <= addDays(td, 3));
   const m = S.mood[td] || 0, snap = finSnap();
   $('#todayPage').innerHTML = `<h2 class="cond">Hari ini</h2><div class="muted">${fmtLong(td)}</div>
     <div class="ring"><svg width="84" height="84" viewBox="0 0 84 84"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--bg2)" stroke-width="8"/><circle cx="42" cy="42" r="34" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C * pct} ${C}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" font-size="20" font-weight="700" fill="var(--ink)">${doneT}</text></svg>
@@ -2995,7 +3026,7 @@ const REPL = { none:'sekali', daily:'tiap hari', weekly:'tiap minggu', monthly:'
 let calM = monthKey(today()), calV = 'bulan', calY = +today().slice(0, 4), calSel = today();
 function calData(m){
   const n = dim(m), cnt = dayCounts(), map = {};
-  for (let i = 1; i <= n; i++) { const d = m + '-' + pad(i); map[d] = { c:cnt.get(d) || 0, ev:eventsOn(d).length + S.nodes.filter(x => x.dl === d && !x.dn).length, tx:0, jr:!!(S.jr[d] && S.jr[d].trim()), mood:S.mood[d] || 0, en:0 }; }
+  for (let i = 1; i <= n; i++) { const d = m + '-' + pad(i); map[d] = { c:cnt.get(d) || 0, ev:eventsOn(d).length + S.nodes.filter(x => (x.dl === d && !nodeDoneAt(x, d)) || x.sd === d || (x.weekly && x.sd !== d && dowOf(d) === 1 && (!x.sd || d >= x.sd))).length, tx:0, jr:!!(S.jr[d] && S.jr[d].trim()), mood:S.mood[d] || 0, en:0 }; }
   S.fin.tx.forEach(t => { if (t.d.slice(0, 7) === m && t.ty !== 'alo' && t.ty !== 'wd' && map[t.d]) map[t.d].tx++; });
   S.nodes.forEach(nn => nn.en.forEach(e => { if (e.d.slice(0, 7) === m && map[e.d]) map[e.d].en++; }));
   S.nodes.forEach(nn => (Notes.data[nn.id] || []).forEach(x => { const d = dstr(new Date(x.c)); if (d.slice(0, 7) === m && map[d]) map[d].en++; }));
@@ -3018,7 +3049,7 @@ function renderCal(){
     const mt = Object.values(data).reduce((a, x) => a + x.c, 0), act = Object.values(data).filter(x => x.c).length;
     body = `<div class="calh"><button class="btn" onclick="calGo(-1)" aria-label="Bulan sebelumnya">‹</button><div class="ttl cond">${MON[mo - 1]} ${y}</div><button class="btn" onclick="calGo(1)" aria-label="Bulan berikutnya">›</button></div>
       <div class="cgrid">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(d => `<div class="cdow">${d}</div>`).join('')}${cells}</div>
-      <div class="legend"><span><i style="background:var(--cyan)"></i>centang</span><span><i style="background:var(--gold)"></i>acara / tenggat</span><span><i style="background:var(--good)"></i>transaksi</span><span><i style="background:var(--accent)"></i>jurnal / catatan</span></div>
+      <div class="legend"><span><i style="background:var(--cyan)"></i>centang</span><span><i style="background:var(--gold)"></i>acara / tanggal node</span><span><i style="background:var(--good)"></i>transaksi</span><span><i style="background:var(--accent)"></i>jurnal / catatan</span></div>
       <div class="muted" style="margin-top:8px">Bulan ini: ${mt} centang di ${act} hari aktif.</div>`;
   } else if (calV === 'tahun') {
     const cnt = dayCounts(), off = (dowOf(calY + '-01-01') + 6) % 7, days = (calY % 4 === 0 && (calY % 100 !== 0 || calY % 400 === 0)) ? 366 : 365; let mx = 1, tot = 0, act = 0, rects = '', labels = '';
@@ -3032,7 +3063,7 @@ function renderCal(){
     const up = upcoming(30), od = overdueTodos();
     body = `<div class="row"><button class="btn pri" onclick="eventForm(null,'${calSel}')">+ Acara baru</button></div>
       ${od.length ? `<h3 class="cond">Terlewat</h3>${od.map(e => evRow(e, e.d, true)).join('')}` : ''}
-      <h3 class="cond">30 hari ke depan</h3>${up.map(x => x.e ? `<div class="muted small" style="margin-top:8px">${fmtLong(x.d)}</div>${evRow(x.e, x.d)}` : x.node ? `<div class="muted small" style="margin-top:8px">${fmtLong(x.d)}</div><div class="evrow"><span style="font-size:22px">${orbHTML(x.node)}</span><div class="tt"><b>Tenggat: ${esc(x.node.t)}</b><span>Node</span></div><button class="btn sm" onclick="goNode('${x.node.id}')">Buka</button></div>` : `<div class="muted small" style="margin-top:8px">${fmtLong(x.d)}</div><div class="evrow"><span style="font-size:22px">🔁</span><div class="tt"><b>${esc(x.rc.t)}</b><span>${x.rc.ty === 'in' ? 'Pemasukan' : 'Pengeluaran'} otomatis, ${money(x.rc.amt)}</span></div></div>`).join('') || '<div class="muted">Tidak ada agenda 30 hari ke depan.</div>'}
+      <h3 class="cond">30 hari ke depan</h3>${up.map(x => x.e ? `<div class="muted small" style="margin-top:8px">${fmtLong(x.d)}</div>${evRow(x.e, x.d)}` : x.node ? `<div class="muted small" style="margin-top:8px">${fmtLong(x.d)}</div><div class="evrow"><span style="font-size:22px">${orbHTML(x.node)}</span><div class="tt"><b>${x.nodeDate === 'start' ? 'Mulai: ' : x.nodeDate === 'weekly' ? 'Mulai pekan: ' : 'Tenggat: '}${esc(x.node.t)}</b><span>${x.nodeDate === 'weekly' ? 'Node berulang otomatis' : 'Node'}</span></div><button class="btn sm" onclick="goNode('${x.node.id}')">Buka</button></div>` : `<div class="muted small" style="margin-top:8px">${fmtLong(x.d)}</div><div class="evrow"><span style="font-size:22px">🔁</span><div class="tt"><b>${esc(x.rc.t)}</b><span>${x.rc.ty === 'in' ? 'Pemasukan' : 'Pengeluaran'} otomatis, ${money(x.rc.amt)}</span></div></div>`).join('') || '<div class="muted">Tidak ada agenda 30 hari ke depan.</div>'}
       <h3 class="cond">Semua acara</h3>${S.events.slice().sort((a, b) => a.d < b.d ? -1 : 1).map(e => `<div class="rank" onclick="eventForm('${e.id}')" style="cursor:pointer"><span>${esc(e.i)}</span><span class="nm">${esc(e.t)}</span><span class="muted small">${fmtDate(e.d)}, ${REPL[e.rep]}</span></div>`).join('') || '<div class="muted">Belum ada acara.</div>'}`;
   }
   el.innerHTML = `<h2 class="cond">Kalender</h2>${seg}${body}<div class="row"><button class="btn" onclick="calToday()">Ke hari ini</button></div>`;
@@ -3045,13 +3076,13 @@ function dayDetail(d){
   if (tab === 'cal') renderCal();
 }
 function dayHTML(d){
-  const td = today(), past = d <= td, evs = eventsOn(d), nds = S.nodes.filter(n => n.log.includes(d)), tx = S.fin.tx.filter(t => t.d === d && t.ty !== 'alo' && t.ty !== 'wd' || (t.d === d && t.ty === 'alo' && !t.ref) || (t.d === d && t.ty === 'wd')), en = entriesOn(d), dl = S.nodes.filter(n => n.dl === d && !n.dn);
+  const td = today(), past = d <= td, evs = eventsOn(d), nds = S.nodes.filter(n => n.log.includes(d)), tx = S.fin.tx.filter(t => t.d === d && t.ty !== 'alo' && t.ty !== 'wd' || (t.d === d && t.ty === 'alo' && !t.ref) || (t.d === d && t.ty === 'wd')), en = entriesOn(d), dl = S.nodes.filter(n => n.dl === d && !nodeDoneAt(n, d)), starts = S.nodes.filter(n => n.sd === d), weeklyStarts = S.nodes.filter(n => n.weekly && n.sd !== d && dowOf(d) === 1 && (!n.sd || d >= n.sd));
   const inc = tx.filter(t => t.ty === 'in').reduce((a, t) => a + t.amt, 0), out = tx.filter(t => t.ty === 'out').reduce((a, t) => a + t.amt, 0);
   const opens = past ? S.nodes.filter(n => isOpen(n)) : [];
   return `<h2 class="cond" style="margin:0 0 2px">${fmtLong(d)}</h2><div class="muted">${nds.length} centang, ${en.length} catatan${tx.length ? ', ' + tx.length + ' transaksi' : ''}</div>
     ${past ? `<h3 class="cond">Mood dan jurnal</h3><div class="mood">${['😞', '😕', '😐', '🙂', '😄'].map((e, i) => `<button class="${S.mood[d] === i + 1 ? 'on' : ''}" onclick="setMood('${d}',${i + 1})">${e}</button>`).join('')}</div>
     <div class="inl" style="align-items:flex-start;margin-top:8px"><textarea id="jr-ta-day" class="jr-ta" data-d="${d}" data-dirty="0" placeholder="Jurnal hari ini" oninput="jrInput(this)" onblur="commitJr()">${esc(S.jr[d] || '')}</textarea>${emoBtn('jr-ta-day', false)}</div>${jrPhotos(d)}${dayNodePh(d)}` : ''}
-    <h3 class="cond">Acara dan tenggat</h3>${evs.map(e => evRow(e, d)).join('')}${dl.map(n => `<div class="evrow"><span style="font-size:22px">${orbHTML(n)}</span><div class="tt"><b>Tenggat: ${esc(n.t)}</b></div></div>`).join('')}${!evs.length && !dl.length ? '<div class="muted">Tidak ada.</div>' : ''}
+    <h3 class="cond">Acara dan tenggat</h3>${evs.map(e => evRow(e, d)).join('')}${starts.map(n => `<div class="evrow"><span style="font-size:22px">${orbHTML(n)}</span><div class="tt"><b>Mulai node: ${esc(n.t)}</b></div></div>`).join('')}${weeklyStarts.map(n => `<div class="evrow"><span style="font-size:22px">🔁</span><div class="tt"><b>Periode baru: ${esc(n.t)}</b><span>Node berulang mingguan</span></div></div>`).join('')}${dl.map(n => `<div class="evrow"><span style="font-size:22px">${orbHTML(n)}</span><div class="tt"><b>Tenggat: ${esc(n.t)}</b></div></div>`).join('')}${!evs.length && !starts.length && !weeklyStarts.length && !dl.length ? '<div class="muted">Tidak ada.</div>' : ''}
     <div class="row"><button class="btn" onclick="eventForm(null,'${d}')">+ Acara</button></div>
     ${en.length ? `<h3 class="cond">Catatan data</h3>${en.map(({ n, e }) => `<div class="rank" style="cursor:pointer" onclick="entryForm('${n.id}','${e.id}')"><span>${orbHTML(n)}</span><span class="nm">${esc(n.t)}: ${esc(entryTitle(n, e))}</span><span class="muted small">${e.tm || ''}</span></div>`).join('')}` : ''}
     ${notesCreatedOn(d).length ? `<h3 class="cond">Catatan node</h3>${notesCreatedOn(d).map(({ nd, n }) => `<div class="rank" style="cursor:pointer" onclick="noteEdit('${nd.id}','${n.id}')"><span>${orbHTML(nd)}</span><span class="nm">${esc(nd.t)}: ${esc(n.t || '(tanpa judul)')}</span><span class="muted small">${n.w} kata</span></div>`).join('')}` : ''}
@@ -3137,7 +3168,7 @@ function renderStats(){
   const moods = last(14).map(d => { const m = S.mood[d]; return `<span title="${d}" style="font-size:18px;opacity:${m ? 1 : .2}">${m ? ['😞', '😕', '😐', '🙂', '😄'][m - 1] : '·'}</span>`; }).join('');
   const months = Array.from({ length:12 }, (_, i) => addMonths(monthKey(td), i - 11)), mxp = months.map(m => S.led.filter(e => ((e.d || e.wk || e.m || '').slice(0, 7)) === m).reduce((a, e) => a + (e.xp || 0), 0)), mmx = Math.max(1, ...mxp);
   const xbars = mxp.map((v, i) => { const h = Math.round(v / mmx * 56), x = 6 + i * 23; return `<rect x="${x}" y="${66 - h}" width="17" height="${Math.max(h, v ? 3 : 1)}" rx="3" fill="${v ? 'var(--gold)' : 'var(--line)'}"/><text x="${x + 8.5}" y="80" text-anchor="middle" font-size="9" fill="var(--mute)">${MON3[+months[i].slice(5) - 1]}</text>`; }).join('');
-  const rank = [...S.nodes].filter(isOpen).sort((a, b) => b.log.length - a.log.length).map(n => `<div class="rank"><span>${orbHTML(n)}</span><span class="nm">${esc(n.t)}</span><span class="muted">🔥${nodeStreak(n)}</span><span class="muted">${n.log.length}${n.en.length ? ' ✎' + n.en.length : ''}</span><div class="bar ${n.dn ? 'g' : ''}"><i style="width:${nodePct(n)}%"></i></div></div>`).join('');
+  const rank = [...S.nodes].filter(isOpen).sort((a, b) => b.log.length - a.log.length).map(n => `<div class="rank"><span>${orbHTML(n)}</span><span class="nm">${esc(n.t)}</span><span class="muted">🔥${nodeStreak(n)}</span><span class="muted">${n.log.length}${n.en.length ? ' ✎' + n.en.length : ''}</span><div class="bar ${nodeDoneAt(n) ? 'g' : ''}"><i style="width:${nodePct(n)}%"></i></div></div>`).join('');
   const foc = Object.values(S.foc).reduce((a, b) => a + b, 0);
   return `<div class="muted">Minggu ini: ${wkChecks} centang, ${active7} hari aktif, +${wkXP} XP.</div>
     <div class="read"><div><b class="cond">${total}</b><span>total centang</span></div><div><b class="cond">${totalXP()}</b><span>total XP</span></div><div><b class="cond">${st.cur}</b><span>hari beruntun</span></div><div><b class="cond">${st.best}</b><span>rekor hari beruntun</span></div>
@@ -4192,7 +4223,7 @@ function aiFullContext(query){
 }
 function aiContext(query){
   const L = levelOf(totalXP()), st = streaks(), td = today(), now = new Intl.DateTimeFormat('id-ID', { dateStyle:'full', timeStyle:'short' }).format(new Date());
-  const nodes = S.nodes.filter(isOpen).slice(0, 40).map(n => `- ${n.t} [${catOf(n.cat).n}, ${TYPES[n.k]}, ${n.dn ? 'tuntas' : 'aktif'}] centang ${n.log.length}${n.en.length ? ', catatan ' + n.en.length : ''}, streak ${nodeStreak(n)}${n.dl ? ', tenggat ' + n.dl : ''}`).join('\n');
+  const nodes = S.nodes.filter(isOpen).slice(0, 40).map(n => `- ${n.t} [${catOf(n.cat).n}, ${TYPES[n.k]}, ${status(n)}] centang ${nodeLogs(n).length}${n.weekly ? ' periode ini' : ''}${n.en.length ? ', catatan ' + n.en.length : ''}, streak ${nodeStreak(n)}${n.sd ? ', mulai ' + n.sd : ''}${n.weekly ? ', ulang tiap Senin' : ''}${n.dl ? ', tenggat ' + n.dl : ''}`).join('\n');
   let s = `Tanggal dan waktu lokal aplikasi: ${now}. Hari ini ${fmtLong(td)} (${td}); kemarin ${addDays(td, -1)}. Zona waktu: ${Intl.DateTimeFormat().resolvedOptions().timeZone || 'perangkat'}.\nPilot: ${S.pilot}, level ${L} (${rankOf(L)}), streak ${st.cur} hari (rekor ${st.best}), total centang ${totalChecks()}.\nNode terbuka:\n${nodes || '(belum ada)'}`;
   const ev = upcoming(7).filter(x => x.e).slice(0, 8).map(x => x.d + ' ' + x.e.t).join('; '); if (ev) s += '\nAcara 7 hari ke depan: ' + ev;
   if (aiFull) s += '\n' + aiFullContext(query);
@@ -4295,7 +4326,7 @@ function aiApply(){
   if (!aiGen || !aiGen.items) return; const attach = aiGen.parent && find(aiGen.parent) ? aiGen.parent : null, ids = [];
   aiGen.items.forEach((it, i) => {
     const pid = it.p >= 0 ? ids[it.p] : attach, sch = presetSchema(it.pr), sp = freeSpot(pid ? find(pid) : null), id = uid(); ids.push(id);
-    S.nodes.push({ id, t:it.t, i:it.i, img:false, k:it.k, cat:it.cat, df:it.df, n:it.k === 'misi' ? 1 : it.n, w:it.k === 'misi' ? 0 : it.w, p:pid || null, x:sp.x, y:sp.y, d:'', log:[], dn:null, rw:0, big:false, dl:'', sch, en:[], req:false, tg:0, tgf:'' });
+    S.nodes.push({ id, t:it.t, i:it.i, img:false, k:it.k, cat:it.cat, df:it.df, n:it.k === 'misi' ? 1 : it.n, w:it.k === 'misi' ? 0 : it.w, p:pid || null, x:sp.x, y:sp.y, d:'', log:[], dn:null, rw:0, big:false, dl:'', sd:today(), weekly:false, sch, en:[], req:false, tg:0, tgf:'' });
   });
   const n = aiGen.items.length; aiGen = null; zDirty = true; mapDirty = true; sfx('unlock'); save(); showTab('map'); setTimeout(() => recenter(true), 60); toast(n + ' node ditambahkan dari AI.');
 }
@@ -4504,6 +4535,12 @@ function refresh(){
   reModal(); renderDot();
 }
 const notified = new Set();
+let observedDay = today();
+function checkDateChange(){
+  const d = today();
+  if (d === observedDay) return;
+  observedDay = d; refresh();
+}
 function checkReminders(){
   if (!S || !S.setup) return; const td = today(), tm = nowTm();
   eventsOn(td).forEach(e => { if (e.tm && e.tm === tm && !evDone(e, td)) { const k = e.id + td + tm; if (!notified.has(k)) { notified.add(k); toast('⏰ ' + e.t); sfx('ach'); notify(e.t, 'Sekarang pukul ' + tm); } } });
@@ -4520,7 +4557,7 @@ function initCam(){
   if (!S.setup) onboarding();
   if (S.ft) { if (S.ft.end <= Date.now()) focusDone(); else { renderFocus(); $('#focus').classList.add('on'); } }
   document.addEventListener('pointerdown', () => { if (S.set.bgmAuto && S.set.bgmOn && !bgmPlaying && !bgmTok) bgmPlay(S.set.bgmCur); else ac(); }, { once:true });
-  setInterval(checkReminders, 20000); requestAnimationFrame(loop);
+  setInterval(() => { checkReminders(); checkDateChange(); }, 20000); requestAnimationFrame(loop);
   window.__ready = true;
 })();
 </script>

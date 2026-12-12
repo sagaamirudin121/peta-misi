@@ -158,6 +158,71 @@ main{flex:1;position:relative;min-height:0;overflow:hidden}
 .evrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .evrow .ck{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--line);background:var(--bg2);font-size:15px;padding:0}
 .evrow .ck.on{background:var(--cyan);border-color:var(--cyan);color:var(--bg)}
+/* Hari ini — mobile daily dashboard */
+#v-today .page{padding:0 0 calc(28px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 94%,var(--cyan))}
+#todayPage{scrollbar-gutter:stable}
+.today-wrap{max-width:760px;margin:0 auto;padding:18px 15px 28px}
+.today-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:3px 1px 15px}
+.today-kicker{font-size:10px;font-weight:800;letter-spacing:1.6px;color:var(--cyan);text-transform:uppercase}
+.today-top h1{margin:4px 0 1px;font-size:27px;line-height:1.1}
+.today-date{color:var(--mute);font-size:12px}
+.today-date-badge{flex:none;min-width:54px;padding:8px 10px;text-align:center;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 6px 16px rgba(0,0,0,.08)}
+.today-date-badge b{display:block;color:var(--accent);font-size:24px;line-height:1}
+.today-date-badge span{font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mute)}
+.today-hero{position:relative;overflow:hidden;padding:18px;border:1px solid rgba(255,255,255,.14);border-radius:24px;background:radial-gradient(circle at 100% 0,rgba(82,195,205,.27),transparent 40%),linear-gradient(140deg,#17263b,#243d56 58%,#344b58);color:#f5f8ff;box-shadow:0 14px 32px rgba(15,28,48,.22)}
+.today-hero:after{content:"";position:absolute;width:170px;height:170px;right:-65px;bottom:-105px;border:1px solid rgba(255,255,255,.12);border-radius:50%;box-shadow:0 0 0 18px rgba(255,255,255,.025),0 0 0 38px rgba(255,255,255,.025);pointer-events:none}
+.today-hero-main{display:flex;align-items:center;gap:15px;position:relative;z-index:1}
+.today-ring{width:88px;height:88px;flex:none}
+.today-ring .track{stroke:rgba(255,255,255,.18)}
+.today-ring .progress{stroke:#70e1d0;transition:stroke-dasharray .35s ease}
+.today-ring text{fill:#fff}
+.today-hero h2{margin:0 0 4px;font-size:20px;line-height:1.2}
+.today-hero p{margin:0;color:rgba(245,248,255,.72);font-size:12px;line-height:1.4}
+.today-seed{display:flex;gap:5px;margin-top:10px}
+.today-seed i{width:22px;height:5px;border-radius:9px;background:rgba(255,255,255,.18)}
+.today-seed i.on{background:#70e1d0}.today-seed i.hot{background:#ffd47d}
+.today-stats{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:16px}
+.today-stat{padding:9px 10px;border:1px solid rgba(255,255,255,.13);border-radius:14px;background:rgba(255,255,255,.07)}
+.today-stat b{display:block;font-size:15px}.today-stat span{display:block;margin-top:2px;font-size:10px;color:rgba(245,248,255,.68)}
+.today-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:13px 0 20px}
+.today-shortcut{min-width:0;min-height:70px;padding:9px 4px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:0 5px 16px rgba(15,28,48,.06)}
+.today-shortcut i{display:block;font-style:normal;font-size:20px}.today-shortcut span{display:block;margin-top:4px;font-size:10px;font-weight:700;white-space:nowrap}
+.today-section{margin-top:20px}
+.today-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 9px}
+.today-section-head h2{margin:0;font-size:17px}
+.today-section-head span{font-size:11px;color:var(--mute)}
+.today-quest-list{display:grid;gap:8px}
+.today-quest{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--line);border-radius:17px;background:var(--panel);box-shadow:0 5px 16px rgba(15,28,48,.05)}
+.today-quest-icon{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:13px;background:color-mix(in srgb,var(--cyan) 14%,var(--bg2));font-size:20px}
+.today-quest-copy{flex:1;min-width:0}.today-quest-copy b{display:block;font-size:13px;line-height:1.3}.today-quest-copy small{display:block;margin-top:4px;color:var(--mute);font-size:10px}
+.today-quest-track{height:5px;margin-top:7px;border-radius:9px;background:var(--bg2);overflow:hidden}
+.today-quest-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--cyan),var(--good))}
+.today-quest .btn{min-width:58px;min-height:36px;padding:6px 9px;border-radius:12px;font-size:11px}
+.today-agenda{padding:0 12px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
+.today-agenda .evrow:last-child{border-bottom:0}
+.today-task-list{display:grid;gap:8px}
+.today-task{display:flex;align-items:center;gap:10px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:17px;background:var(--panel);box-shadow:0 5px 16px rgba(15,28,48,.05)}
+.today-task.is-done{opacity:.68}
+.today-task .tav{width:42px;height:42px;border-width:2px}
+.today-task-copy{flex:1;min-width:0}.today-task-copy b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.today-task-copy span{display:block;margin-top:3px;color:var(--mute);font-size:10px;line-height:1.35}
+.today-task-actions{display:flex;flex:none;gap:5px}
+.today-task-actions .tck{min-width:42px;min-height:40px;padding:6px;border-radius:12px;font-size:12px}
+.today-done-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:9px;padding:11px 12px;border:1px dashed var(--line);border-radius:14px;background:transparent;color:var(--mute);font-size:12px}
+.today-empty{padding:18px;text-align:center;border:1px dashed var(--line);border-radius:17px;background:var(--panel);color:var(--mute);font-size:12px}
+.today-mood-card{padding:13px;border:1px solid var(--line);border-radius:19px;background:var(--panel)}
+.today-mood-card .mood{gap:7px}.today-mood-card .mood button{background:var(--bg2);border-radius:14px}
+.today-journal-label{margin:14px 0 6px;color:var(--mute);font-size:11px}
+.today-journal textarea{min-height:100px;border-radius:15px;background:var(--bg2);font-size:14px}
+.today-money-note{margin-top:12px;padding:11px 13px;border:1px solid var(--line);border-radius:15px;background:var(--panel);font-size:12px;color:var(--mute)}
+@media(max-width:390px){
+  .today-wrap{padding:15px 12px 24px}
+  .today-hero{padding:15px;border-radius:21px}
+  .today-hero-main{gap:11px}.today-ring{width:78px;height:78px}
+  .today-hero h2{font-size:18px}.today-stat{padding:8px}
+  .today-task{gap:8px;padding:9px}.today-task .tav{width:38px;height:38px}
+  .today-task-actions .tck{min-width:38px}
+}
 /* finance */
 .money{font-size:30px;font-weight:700;line-height:1.1}
 .pots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
@@ -3230,25 +3295,35 @@ function renderToday(){
   commitJr(); const act0 = document.activeElement, hadFocus = !!(act0 && act0.classList && act0.classList.contains('jr-ta') && $('#todayPage').contains(act0)), caret = hadFocus ? act0.selectionStart : 0;
   const td = today(), act = S.nodes.filter(n => isOpen(n) && (!n.sd || n.sd <= td) && !nodeDoneAt(n)), keep = S.nodes.filter(n => isOpen(n) && (!n.sd || n.sd <= td) && nodeDoneAt(n));
   const doneT = checkedToday(), C = 2 * Math.PI * 34, tot = act.length + keep.filter(n => n.log.includes(td)).length, pct = tot ? Math.min(1, doneT / tot) : 0;
+  const pending = act.filter(n => !n.log.includes(td)), checked = act.filter(n => n.log.includes(td)), greeting = new Date().getHours() < 11 ? 'Selamat pagi' : new Date().getHours() < 15 ? 'Selamat siang' : new Date().getHours() < 19 ? 'Selamat sore' : 'Selamat malam';
+  const moodNames = ['','Berat','Kurang baik','Biasa saja','Baik','Luar biasa'];
   const row = n => {
     const on = n.log.includes(td), done = nodeDoneAt(n, td), s1 = nodeStreak(n), xp = Math.max(1, Math.round(XPB[n.df] * mult(s1 + 1) * (done ? .5 : 1)));
     const dp = dataProg(n, td), meta = `${catOf(n.cat).n}, ${DF[n.df]}${n.weekly ? ', ulang tiap pekan' : ''}${n.sd ? ', mulai ' + fmtDate(n.sd) : ''}${s1 ? ', streak ' + s1 : ''}${n.w ? ', minggu ini ' + n.log.filter(d => weekKey(d) === weekKey(td)).length + '/' + n.w : ''}${dp ? ', ' + fmtNum(dp.sum) + '/' + dp.tg + ' ' + dp.f.u : ''}`;
     const btns = n.sch.length ? `<button class="tck" style="background:var(--accent);border-color:var(--accent);color:var(--onaccent)" onclick="event.stopPropagation();entryForm('${n.id}',null,'${td}')" aria-label="Isi data">📝</button>${n.req ? '' : `<button class="tck" style="${on ? 'background:var(--cyan);border-color:var(--cyan);color:var(--bg)' : ''}" onclick="event.stopPropagation();quickCheck('${n.id}','${td}')">${on ? '✓' : '+' + xp}</button>`}` : `<div class="tck">${on ? '✓' : '+' + xp}</div>`;
-    return `<div class="trow ${on ? 'on' : ''}" onclick="${n.sch.length ? `openNodeFromToday('${n.id}')` : `quickCheck('${n.id}','${td}')`}"><div class="tav" style="border-color:${catOf(n.cat).c}">${orbHTML(n)}</div><div class="tt"><b>${esc(n.t)}</b><span>${esc(meta)}</span></div><div style="display:flex;gap:6px">${btns}</div></div>`;
+    return `<div class="today-task ${on ? 'is-done' : ''}" onclick="${n.sch.length ? `openNodeFromToday('${n.id}')` : `quickCheck('${n.id}','${td}')`}"><div class="tav" style="border-color:${catOf(n.cat).c}">${orbHTML(n)}</div><div class="today-task-copy"><b>${esc(n.t)}</b><span>${esc(meta)}</span></div><div class="today-task-actions">${btns}</div></div>`;
   };
   const qs = dqToday(), evs = eventsOn(td), od = overdueTodos(), dls = S.nodes.filter(n => n.dl && !nodeDoneAt(n) && isOpen(n) && n.dl <= addDays(td, 3));
   const m = S.mood[td] || 0, snap = finSnap();
-  $('#todayPage').innerHTML = `<h2 class="cond">Hari ini</h2><div class="muted">${fmtLong(td)}</div>
-    <div class="ring"><svg width="84" height="84" viewBox="0 0 84 84"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--bg2)" stroke-width="8"/><circle cx="42" cy="42" r="34" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C * pct} ${C}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" font-size="20" font-weight="700" fill="var(--ink)">${doneT}</text></svg>
-    <div style="flex:1"><div class="stitle cond">${doneT} node dicentang</div><div class="muted">3 node untuk Mode SEED, 5 untuk SEED penuh.</div><div class="seed">${[1, 2, 3, 4, 5].map(i => `<i class="${doneT >= i ? (i >= 3 ? 'hot' : 'on') : ''}"></i>`).join('')}</div></div></div>
-    <h3 class="cond">Misi harian</h3>${qs.map(q => { const p = q.p(), ok = p >= q.g, cl = dqClaimed(q.k); return `<div class="q"><span class="qi">${q.i}</span><div class="tt"><b>${q.t}</b><span>${Math.min(p, q.g)}/${q.g}${cl ? ', sudah diklaim' : ''}</span></div><button class="btn sm ${ok && !cl ? 'pri' : ''}" ${ok && !cl ? '' : 'disabled'} onclick="claimDQ('${q.k}')">${cl ? '✓' : 'Klaim'}</button></div>`; }).join('')}
-    ${(evs.length || od.length || dls.length) ? `<h3 class="cond">Agenda</h3>${evs.map(e => evRow(e, td)).join('')}${od.map(e => evRow(e, e.d, true)).join('')}${dls.map(n => `<div class="evrow"><span style="font-size:22px">${orbHTML(n)}</span><div class="tt"><b>Tenggat: ${esc(n.t)}</b><span>${n.dl < td ? 'Terlewat ' : ''}${fmtDate(n.dl)}</span></div><button class="btn sm" onclick="goNode('${n.id}')">Buka</button></div>`).join('')}` : ''}
-    <h3 class="cond">Misi aktif</h3>${act.length ? act.map(row).join('') : '<div class="muted">Semua node aktif sudah tuntas. Tambah node baru di Peta.</div>'}
-    ${keep.length ? `<h3 class="cond">Dirawat (setengah XP)</h3>${keep.map(row).join('')}` : ''}
-    <h3 class="cond">Mood dan jurnal</h3><div class="mood">${['😞', '😕', '😐', '🙂', '😄'].map((e, i) => `<button class="${m === i + 1 ? 'on' : ''}" aria-label="Mood ${i + 1}" onclick="setMood('${td}',${i + 1})">${e}</button>`).join('')}</div>
-    <div class="inl" style="align-items:flex-start;margin-top:8px"><textarea id="jr-ta-today" class="jr-ta" data-d="${td}" data-dirty="0" placeholder="Tulis apa pun tentang hari ini" oninput="jrInput(this)" onblur="commitJr()">${esc(S.jr[td] || '')}</textarea>${emoBtn('jr-ta-today', false)}</div>${jrPhotos(td)}
-    <div class="row"><button class="btn" onclick="txForm('out','${td}')">💸 Catat transaksi</button><button class="btn" onclick="focusStart('')">⏱️ Fokus</button><button class="btn" onclick="eventForm(null,'${td}')">📅 Acara</button></div>
-    <div class="muted" style="margin-top:8px">Dana bebas ${money(snap.free)}${S.fin.claims.some(c => c.st === 'p') ? ', ada reward menunggu' : ''}</div>`;
+  const date = new Date(td + 'T12:00:00'), shortDay = date.toLocaleDateString('id-ID', { weekday:'long' }), streak = streaks().cur;
+  $('#todayPage').innerHTML = `<div class="today-wrap">
+    <header class="today-top"><div><div class="today-kicker">RUANG HARIAN</div><h1 class="cond">${greeting}, ${esc(S.pilot)}</h1><div class="today-date">${fmtLong(td)}</div></div><div class="today-date-badge" aria-label="${shortDay}, tanggal ${date.getDate()}"><b>${date.getDate()}</b><span>${date.toLocaleDateString('id-ID', { month:'short' })}</span></div></header>
+    <section class="today-hero" aria-label="Ringkasan progres harian">
+      <div class="today-hero-main"><svg class="today-ring" viewBox="0 0 84 84" role="img" aria-label="${doneT} node dicentang hari ini"><circle class="track" cx="42" cy="42" r="34" fill="none" stroke-width="8"/><circle class="progress" cx="42" cy="42" r="34" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C * pct} ${C}" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" font-size="20" font-weight="700">${doneT}</text></svg>
+        <div><h2 class="cond">${doneT ? 'Kamu sudah bergerak ✨' : 'Satu langkah kecil dulu'}</h2><p>${doneT} misi dicentang · target harianmu 3 langkah</p><div class="today-seed" aria-label="${Math.min(doneT,5)} dari 5 langkah menuju SEED penuh">${[1,2,3,4,5].map(i => `<i class="${doneT >= i ? (i >= 3 ? 'hot' : 'on') : ''}"></i>`).join('')}</div></div>
+      </div>
+      <div class="today-stats"><div class="today-stat"><b>🔥 ${streak}</b><span>hari beruntun</span></div><div class="today-stat"><b>⚡ ${totalXP()}</b><span>total XP</span></div><div class="today-stat"><b>🎯 ${pending.length}</b><span>misi terbuka</span></div></div>
+    </section>
+    <nav class="today-shortcuts" aria-label="Aksi hari ini"><button class="today-shortcut" onclick="focusStart('')"><i>⏱️</i><span>Fokus</span></button><button class="today-shortcut" onclick="txForm('out','${td}')"><i>💸</i><span>Transaksi</span></button><button class="today-shortcut" onclick="eventForm(null,'${td}')"><i>📅</i><span>Acara</span></button><button class="today-shortcut" onclick="$('#todayJournal').scrollIntoView({behavior:'smooth'})"><i>📓</i><span>Jurnal</span></button></nav>
+    <section class="today-section"><div class="today-section-head"><h2 class="cond">Misi harian</h2><span>+15 XP &nbsp;·&nbsp; +8 koin</span></div><div class="today-quest-list">${qs.map(q => { const p = q.p(), done = Math.min(p, q.g), ok = p >= q.g, cl = dqClaimed(q.k), progress = Math.round(done / q.g * 100); return `<div class="today-quest"><div class="today-quest-icon">${q.i}</div><div class="today-quest-copy"><b>${esc(q.t)}</b><small>${done}/${q.g}${cl ? ' · hadiah diklaim' : ''}</small><div class="today-quest-track"><i style="width:${progress}%"></i></div></div><button class="btn ${ok && !cl ? 'pri' : ''}" ${ok && !cl ? '' : 'disabled'} onclick="claimDQ('${q.k}')">${cl ? '✓' : ok ? 'Klaim' : 'Lanjut'}</button></div>`; }).join('')}</div></section>
+    ${(evs.length || od.length || dls.length) ? `<section class="today-section"><div class="today-section-head"><h2 class="cond">Agenda</h2><span>${evs.length + od.length + dls.length} hal perlu dilihat</span></div><div class="today-agenda">${evs.map(e => evRow(e, td)).join('')}${od.map(e => evRow(e, e.d, true)).join('')}${dls.map(n => `<div class="evrow"><span style="font-size:22px">${orbHTML(n)}</span><div class="tt"><b>Tenggat: ${esc(n.t)}</b><span>${n.dl < td ? 'Terlewat ' : ''}${fmtDate(n.dl)}</span></div><button class="btn sm" onclick="goNode('${n.id}')">Buka</button></div>`).join('')}</div></section>` : ''}
+    <section class="today-section"><div class="today-section-head"><h2 class="cond">Misi terbuka</h2><span>${pending.length} belum dicentang</span></div>${pending.length ? `<div class="today-task-list">${pending.map(row).join('')}</div>` : '<div class="today-empty">Semua misi aktif hari ini sudah dicentang. Ambil jeda sejenak, lalu pilih langkah berikutnya 🌿</div>'}
+      ${checked.length ? `<details class="today-done"><summary class="today-done-toggle"><span>✓ Sudah dicentang hari ini</span><b>${checked.length} misi　⌄</b></summary><div class="today-task-list" style="margin-top:8px">${checked.map(row).join('')}</div></details>` : ''}
+    </section>
+    ${keep.length ? `<section class="today-section"><div class="today-section-head"><h2 class="cond">Jaga ritme</h2><span>misi berulang · setengah XP</span></div><div class="today-task-list">${keep.map(row).join('')}</div></section>` : ''}
+    <section class="today-section" id="todayJournal"><div class="today-section-head"><h2 class="cond">Check-in diri</h2><span>${m ? moodNames[m] : 'Bagaimana perasaanmu?'}</span></div><div class="today-mood-card"><div class="mood">${['😞', '😕', '😐', '🙂', '😄'].map((e, i) => `<button class="${m === i + 1 ? 'on' : ''}" aria-label="${moodNames[i + 1]}" title="${moodNames[i + 1]}" onclick="setMood('${td}',${i + 1})">${e}</button>`).join('')}</div><div class="today-journal-label">Catatan kecil untuk hari ini</div><div class="inl today-journal" style="align-items:flex-start"><textarea id="jr-ta-today" class="jr-ta" data-d="${td}" data-dirty="0" placeholder="Apa satu hal yang ingin kamu ingat dari hari ini?" oninput="jrInput(this)" onblur="commitJr()">${esc(S.jr[td] || '')}</textarea>${emoBtn('jr-ta-today', false)}</div>${jrPhotos(td)}</div></section>
+    <div class="today-money-note">💰 Dana bebas ${money(snap.free)}${S.fin.claims.some(c => c.st === 'p') ? ' · Ada reward menunggu di Keuangan' : ''}</div>
+  </div>`;
   if (hadFocus) { const t = $('#jr-ta-today'); if (t) { t.focus(); try { t.setSelectionRange(caret, caret); } catch (e) {} } }
 }
 function openNodeFromToday(id){ showTab('map'); setTimeout(() => { openSheet(id); focusNode(id); }, 60); }

@@ -95,9 +95,8 @@ main{flex:1;position:relative;min-height:0;overflow:hidden}
 #dock button{flex:1;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid transparent;border-radius:14px;background:none;font-size:11.5px;color:var(--mute);padding:2px}
 #dock .ic{font-size:23px;line-height:1}
 #dock button.on{color:var(--ink);background:color-mix(in srgb,var(--accent) 18%,transparent);border-color:var(--accent);font-weight:700}
-#globalActions{position:absolute;left:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:7;display:flex;gap:7px}
+#globalActions{flex:none;display:flex;align-items:center;gap:7px;padding:6px 12px;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);position:relative;z-index:6}
 #globalActions button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(8px);font-size:19px;padding:0}
-#globalActions button:first-child{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
 #globalActions button:disabled{opacity:.42;cursor:default}
 #app.full #globalActions{display:none}
 /* menu tiles */
@@ -316,6 +315,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <section class="view" id="v-fin"><div class="page" id="finPage"></div></section>
     <section class="view" id="v-menu"><div class="page" id="menuPage"></div></section>
   </main>
+  <div id="globalActions" aria-label="Aksi cepat">
+    <button id="undoBtn" onclick="historyUndo()" aria-label="Urungkan perubahan" title="Urungkan">↶</button>
+    <button id="redoBtn" onclick="historyRedo()" aria-label="Ulangi perubahan" title="Ulangi">↷</button>
+  </div>
   <nav id="dock">
     <button class="on" data-tab="map" onclick="showTab('map')"><span class="ic">🗺️</span>Peta</button>
     <button data-tab="today" onclick="showTab('today')"><span class="ic">⚔️</span>Hari ini</button>
@@ -323,11 +326,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <button data-tab="fin" onclick="showTab('fin')"><span class="ic">💰</span>Keuangan</button>
     <button data-tab="menu" onclick="showTab('menu')"><span class="ic">☰</span>Menu</button>
   </nav>
-  <div id="globalActions" aria-label="Aksi cepat">
-    <button onclick="quickCapture()" aria-label="Tangkap ide atau tugas">✚</button>
-    <button id="undoBtn" onclick="historyUndo()" aria-label="Urungkan perubahan" title="Urungkan">↶</button>
-    <button id="redoBtn" onclick="historyRedo()" aria-label="Ulangi perubahan" title="Ulangi">↷</button>
-  </div>
 </div>
 <div id="modal"><div id="mbox"></div></div>
 <div id="pick"><div id="pbox"></div></div>
@@ -4128,18 +4126,6 @@ function renderMenu(){
   if (sub === 'music') { updSeek(); fillStorage(); } if (sub === 'set') fillBackups();
 }
 let quickNodePrefill = null;
-function quickCapture(){
-  openModal(`<h2 class="cond" style="margin:0 0 4px">Tangkap cepat</h2><div class="muted">Tulis ide atau tugas dulu. Nanti kamu bisa memilih induknya saat menjadikannya node.</div>
-    <label for="quick-text">Apa yang ingin kamu ingat?</label><input id="quick-text" maxlength="600" placeholder="Contoh: cari ide hadiah ulang tahun" onkeydown="if(event.key==='Enter'){event.preventDefault();quickCaptureSave()}">
-    <div class="row"><button class="btn" onclick="closeModal()">Batal</button><button class="btn pri" onclick="quickCaptureSave()">Simpan ke Inbox</button></div>`);
-  setTimeout(() => { const el = $('#quick-text'); if (el) el.focus(); }, 80);
-}
-function quickCaptureSave(){
-  const el = $('#quick-text'), t = el ? el.value.trim() : '';
-  if (!t) { toast('Tulis ide atau tugas dulu.'); return; }
-  S.inbox.unshift({ id:uid(), t:t.slice(0, 600), c:Date.now() }); S.inbox = S.inbox.slice(0, 500);
-  closeModal(); save(); if (tab === 'menu' && sub === 'inbox') renderMenu(); toast('Tersimpan di Inbox 📥');
-}
 function inboxParentOptions(){
   const opts = [['', 'Node utama (tanpa induk)']], byParent = new Map();
   S.nodes.forEach(n => { const k = n.p || ''; if (!byParent.has(k)) byParent.set(k, []); byParent.get(k).push(n); });
@@ -4151,11 +4137,9 @@ function inboxParentOptions(){
 }
 function renderInbox(){
   const items = S.inbox || [], parents = inboxParentOptions();
-  return `<div class="muted">Simpan ide dan tugas tanpa perlu memilih node dulu. Pilih induk untuk menjadikannya node anak, atau biarkan sebagai node utama.</div>
-    <div class="row"><button class="btn pri" onclick="quickCapture()">✚ Tangkap ide/tugas</button></div>
-    ${items.length ? items.map(x => `<div class="card" style="margin-top:10px"><div class="inl" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>${esc(x.t)}</b><div class="muted small">${new Date(x.c).toLocaleString('id-ID')}</div></div><button class="btn sm warn" onclick="inboxDelete('${x.id}')">${armKey === 'ib' + x.id ? 'Yakin?' : 'Hapus'}</button></div>
+  return `${items.length ? items.map(x => `<div class="card" style="margin-top:10px"><div class="inl" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>${esc(x.t)}</b><div class="muted small">${new Date(x.c).toLocaleString('id-ID')}</div></div><button class="btn sm warn" onclick="inboxDelete('${x.id}')">${armKey === 'ib' + x.id ? 'Yakin?' : 'Hapus'}</button></div>
       <label for="ib-p-${x.id}">Jadikan node di bawah</label>${sel('ib-p-' + x.id, parents, '')}
-      <div class="row"><button class="btn" onclick="inboxPromote('${x.id}')">Buat node dari ide ini</button></div></div>`).join('') : '<div class="card" style="margin-top:12px;text-align:center"><div style="font-size:30px">📥</div><b>Inbox masih kosong</b><div class="muted">Gunakan tombol ✚ kapan saja untuk menangkap ide dalam beberapa detik.</div></div>'}`;
+      <div class="row"><button class="btn" onclick="inboxPromote('${x.id}')">Buat node dari ide ini</button></div></div>`).join('') : '<div class="card" style="margin-top:12px;text-align:center"><div style="font-size:30px">📥</div><b>Inbox masih kosong</b></div>'}`;
 }
 function inboxPromote(id){
   const item = S.inbox.find(x => x.id === id); if (!item) return;

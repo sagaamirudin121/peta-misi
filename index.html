@@ -4077,14 +4077,49 @@ function aiContext(){
   const nodes = S.nodes.filter(isOpen).slice(0, 40).map(n => `- ${n.t} [${catOf(n.cat).n}, ${TYPES[n.k]}, ${n.dn ? 'tuntas' : 'aktif'}] centang ${n.log.length}${n.en.length ? ', catatan ' + n.en.length : ''}, streak ${nodeStreak(n)}${n.dl ? ', tenggat ' + n.dl : ''}`).join('\n');
   let s = `Pilot: ${S.pilot}, level ${L} (${rankOf(L)}), streak ${st.cur} hari (rekor ${st.best}), total centang ${totalChecks()}.\nNode terbuka:\n${nodes || '(belum ada)'}`;
   const ev = upcoming(7).filter(x => x.e).slice(0, 8).map(x => x.d + ' ' + x.e.t).join('; '); if (ev) s += '\nAcara 7 hari ke depan: ' + ev;
-  if (aiFin && S.fin.tx.length) { const m = monthStats(monthKey(td)), snap = finSnap(); s += `\nKeuangan bulan ini: pemasukan ${m.inc}, pengeluaran ${m.exp}, dana bebas ${snap.free}, dana darurat ${snap.pot.darurat}, tabungan utama ${snap.pot.utama}, dana reward ${snap.pot.reward}.`; }
+  if (aiFin) s += '\n' + aiFinanceContext();
   return s;
+}
+function aiFinanceContext(){
+  const f = S.fin, td = today(), cm = monthKey(td), current = monthStats(cm), snap = finSnap();
+  const months = Array.from({ length:6 }, (_, i) => addMonths(cm, i - 5)).map(m => {
+    const st = monthStats(m), rate = st.inc > 0 ? Math.round(st.rate * 100) + '%' : 'belum ada pemasukan';
+    return `${m}${m === cm ? ' (sampai ' + td + ')' : ''}: masuk ${fmtMoney(st.inc)}, keluar ${fmtMoney(st.exp)}, rutin ${fmtMoney(st.reg)}, selisih ${fmtMoney(st.net)}, tingkat menabung ${rate}`;
+  });
+  const categories = Object.entries(current.cat).sort((a, b) => b[1] - a[1]).slice(0, 8)
+    .map(([id, amount]) => `${String(finCat(id).t).replace(/\s+/g, ' ').slice(0, 40)} ${fmtMoney(amount)}`);
+  const budgets = f.cats.filter(c => c.k === 'out' && c.id !== 'reward' && (f.bud[c.id] || current.regCat[c.id]))
+    .sort((a, b) => (current.regCat[b.id] || 0) - (current.regCat[a.id] || 0)).slice(0, 12)
+    .map(c => `${String(c.t).replace(/\s+/g, ' ').slice(0, 40)}: terpakai ${fmtMoney(current.regCat[c.id] || 0)} dari ${f.bud[c.id] ? fmtMoney(f.bud[c.id]) : 'tanpa batas'}`);
+  const funds = POTS.map(p => {
+    const goal = p === 'darurat' ? emTarget() : f.pots[p].tg, balance = snap.pot[p];
+    return `${f.pots[p].t}: saldo ${fmtMoney(balance)}${goal > 0 ? ', target ' + fmtMoney(goal) + ' (' + Math.round(balance / goal * 100) + '%)' : ''}`;
+  });
+  const recurringIn = f.recur.filter(r => r.ty === 'in').reduce((sum, r) => sum + r.amt, 0);
+  const recurringOut = f.recur.filter(r => r.ty === 'out').reduce((sum, r) => sum + r.amt, 0);
+  const pending = f.claims.filter(c => c.st === 'p');
+  return [
+    `Ringkasan Keuangan agregat (${td}, mata uang ${f.cur}; tanpa catatan transaksi atau nama dompet):`,
+    `Saldo tercatat ${fmtMoney(snap.total)}, dana bebas ${fmtMoney(snap.free)}.`,
+    ...funds,
+    `Transaksi berulang per bulan: pemasukan ${fmtMoney(recurringIn)}, pengeluaran ${fmtMoney(recurringOut)} (${f.recur.length} jadwal).`,
+    `Reward tertunda: ${pending.length} klaim, total ${fmtMoney(pending.reduce((sum, c) => sum + c.amt, 0))}.`,
+    'Riwayat 6 bulan (bulan berjalan sampai hari ini):',
+    ...months,
+    `Kategori pengeluaran bulan ini: ${categories.join('; ') || 'belum ada'}.`,
+    `Anggaran bulanan (pengeluaran rutin): ${budgets.join('; ') || 'belum ada data anggaran/pengeluaran rutin'}.`
+  ].join('\n');
+}
+function aiFinanceReport(){
+  aiFin = true;
+  aiSend('Buat laporan singkat keuanganku: bandingkan pemasukan dan pengeluaran 6 bulan, soroti tren, kategori terbesar, anggaran yang terlampaui, serta kondisi saldo dan dana. Berikan 3 saran praktis berdasarkan angka yang tersedia.');
 }
 function aiHTML(){
   const seg = `<div class="seg">${[['coach', 'Pelatih'], ['chat', 'Tanya Gemini'], ['map', 'Buat peta']].map(([k, t]) => `<button class="${aiSeg === k ? 'on' : ''}" onclick="aiSeg='${k}';renderMenu()">${t}</button>`).join('')}</div>`;
   if (aiSeg === 'coach') return seg + `<div class="muted">Analisis lokal dari datamu, bekerja tanpa internet.</div>${insights().map(x => `<div class="ins"><div class="ii">${x.i}</div><div><b>${esc(x.t)}</b><span>${esc(x.d)}</span></div></div>`).join('')}<div class="row"><button class="btn pri" onclick="aiSeg='chat';aiSend('Berdasarkan datamu, beri 3 saran prioritas untuk minggu ini, singkat dan konkret.')">🤖 Minta saran dari Gemini</button></div>`;
-  if (aiSeg === 'chat') return seg + `<div class="muted">Ngobrol dengan Gemini tentang kebiasaanmu. Ringkasan data node dikirim sebagai konteks, tanpa isi catatan pribadi kecuali kamu minta lewat tombol Ringkas AI di riwayat node.</div>
-    <label class="inl" style="margin-top:10px"><input type="checkbox" ${aiFin ? 'checked' : ''} onchange="aiFin=this.checked"> <span style="color:var(--ink);font-size:14px">Sertakan ringkasan keuangan (total saja)</span></label>
+  if (aiSeg === 'chat') return seg + `<div class="muted">Ngobrol dengan Gemini. Ringkasan node dikirim sebagai konteks. Ringkasan keuangan hanya dikirim jika dicentang atau saat meminta laporan keuangan; yang dikirim berupa angka agregat, bukan catatan transaksi atau nama dompet.</div>
+    <label class="inl" style="margin-top:10px"><input type="checkbox" ${aiFin ? 'checked' : ''} onchange="aiFin=this.checked"> <span style="color:var(--ink);font-size:14px">Sertakan keuangan: saldo, tren 6 bulan, kategori, anggaran</span></label>
+    <div class="row"><button class="btn" ${aiBusy ? 'disabled' : ''} onclick="aiFinanceReport()">📊 Analisis keuangan</button></div>
     <div class="chat" id="chat">${aiMsgs.map(m => `<div class="msg ${m.role === 'user' ? 'u' : 'a'}">${esc(m.content)}</div>`).join('')}${aiBusy ? '<div class="msg a">Berpikir…</div>' : ''}</div>
     <div class="inl" style="margin-top:10px;align-items:flex-start"><textarea id="ai-in" placeholder="Tanya apa saja, misalnya: bagaimana supaya konsisten ngobrol tiap hari?" style="min-height:70px"></textarea>${emoBtn('ai-in', false)}</div>
     <div class="row"><button class="btn" onclick="aiMsgs=[];renderMenu()">Bersihkan</button><button class="btn pri" ${aiBusy ? 'disabled' : ''} onclick="aiSend(document.getElementById('ai-in').value)">Kirim</button></div>`;
@@ -4098,7 +4133,7 @@ async function aiSend(text){
   text = String(text || '').trim(); if (!text || aiBusy) return;
   aiMsgs.push({ role:'user', content:text.slice(0, 4000) }); aiMsgs = aiMsgs.slice(-8); aiBusy = true; if (tab !== 'menu' || sub !== 'ai') showTab('menu', 'ai'); else renderMenu();
   try {
-    const sys = 'Kamu pelatih kebiasaan yang hangat dan praktis di dalam aplikasi Peta Misi. Jawab dalam bahasa Indonesia, singkat (maks 180 kata), konkret, tanpa basa-basi. Data pengguna:\n' + aiContext();
+    const sys = 'Kamu pelatih kebiasaan yang hangat dan praktis di dalam aplikasi Peta Misi. Jawab dalam bahasa Indonesia, singkat (maks 220 kata), konkret, tanpa basa-basi. Jika ringkasan Keuangan tersedia, analisis angka dan tren yang diberikan saja, jangan mengarang data. Saran keuangan bersifat umum, bukan nasihat profesional. Data pengguna:\n' + aiContext();
     const msgs = aiMsgs.slice(); while (msgs.length && msgs[0].role !== 'user') msgs.shift();
     const r = await aiCall(sys, msgs); aiMsgs.push({ role:'assistant', content:r });
   } catch (e) { aiMsgs.push({ role:'assistant', content:aiErrText(e) }); }

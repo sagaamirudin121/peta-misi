@@ -4051,16 +4051,27 @@ async function persistReq(){
 let AIKEY = '', aiSeg = 'coach', aiMsgs = [], aiBusy = false, aiFin = false, aiGen = null;
 async function loadAI(){ try { AIKEY = (await Store.get(KEYAI)) || ''; } catch (e) { AIKEY = ''; } }
 async function aiCall(system, messages){
-  const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 60000), headers = { 'Content-Type':'application/json' };
-  if (AIKEY) { headers['x-api-key'] = AIKEY; headers['anthropic-version'] = '2023-06-01'; headers['anthropic-dangerous-direct-browser-access'] = 'true'; }
+  if (!AIKEY) throw new Error('Tambahkan Gemini API key di Menu > Atur > AI.');
+  const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 60000);
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', { method:'POST', headers, signal:ctrl.signal, body:JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:1000, system, messages }) });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const d = await r.json(), txt = (d.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'x-goog-api-key':AIKEY },
+      signal:ctrl.signal,
+      body:JSON.stringify({
+        systemInstruction:{ parts:[{ text:system }] },
+        contents:messages.map(m => ({ role:m.role === 'assistant' ? 'model' : 'user', parts:[{ text:m.content }] })),
+        generationConfig:{ maxOutputTokens:1000 }
+      })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error && d.error.message ? d.error.message : 'HTTP ' + r.status);
+    const txt = (d.candidates || []).flatMap(c => c.content && c.content.parts || []).filter(b => typeof b.text === 'string').map(b => b.text).join('\n').trim();
     if (!txt) throw new Error('kosong'); return txt;
   } finally { clearTimeout(to); }
 }
-const AIERR = 'AI tidak bisa dijangkau. Di dalam Claude biasanya langsung jalan. Di luar Claude, tambahkan API key milikmu di Menu > Atur > AI. Pelatih lokal di tab Pelatih tetap bekerja tanpa internet.';
+const AIERR = 'Gemini tidak bisa dijangkau. Periksa koneksi, kuota, dan API key di Menu > Atur > AI.';
+function aiErrText(e){ const m = e && e.message ? String(e.message) : ''; return m && m !== 'kosong' ? 'Gemini: ' + m.slice(0, 220) : AIERR; }
 function aiContext(){
   const L = levelOf(totalXP()), st = streaks(), td = today();
   const nodes = S.nodes.filter(isOpen).slice(0, 40).map(n => `- ${n.t} [${catOf(n.cat).n}, ${TYPES[n.k]}, ${n.dn ? 'tuntas' : 'aktif'}] centang ${n.log.length}${n.en.length ? ', catatan ' + n.en.length : ''}, streak ${nodeStreak(n)}${n.dl ? ', tenggat ' + n.dl : ''}`).join('\n');
@@ -4070,14 +4081,14 @@ function aiContext(){
   return s;
 }
 function aiHTML(){
-  const seg = `<div class="seg">${[['coach', 'Pelatih'], ['chat', 'Tanya Claude'], ['map', 'Buat peta']].map(([k, t]) => `<button class="${aiSeg === k ? 'on' : ''}" onclick="aiSeg='${k}';renderMenu()">${t}</button>`).join('')}</div>`;
-  if (aiSeg === 'coach') return seg + `<div class="muted">Analisis lokal dari datamu, bekerja tanpa internet.</div>${insights().map(x => `<div class="ins"><div class="ii">${x.i}</div><div><b>${esc(x.t)}</b><span>${esc(x.d)}</span></div></div>`).join('')}<div class="row"><button class="btn pri" onclick="aiSeg='chat';aiSend('Berdasarkan datamu, beri 3 saran prioritas untuk minggu ini, singkat dan konkret.')">🤖 Minta saran dari Claude</button></div>`;
-  if (aiSeg === 'chat') return seg + `<div class="muted">Ngobrol dengan Claude tentang kebiasaanmu. Ringkasan data node dikirim sebagai konteks, tanpa isi catatan pribadi kecuali kamu minta lewat tombol Ringkas AI di riwayat node.</div>
+  const seg = `<div class="seg">${[['coach', 'Pelatih'], ['chat', 'Tanya Gemini'], ['map', 'Buat peta']].map(([k, t]) => `<button class="${aiSeg === k ? 'on' : ''}" onclick="aiSeg='${k}';renderMenu()">${t}</button>`).join('')}</div>`;
+  if (aiSeg === 'coach') return seg + `<div class="muted">Analisis lokal dari datamu, bekerja tanpa internet.</div>${insights().map(x => `<div class="ins"><div class="ii">${x.i}</div><div><b>${esc(x.t)}</b><span>${esc(x.d)}</span></div></div>`).join('')}<div class="row"><button class="btn pri" onclick="aiSeg='chat';aiSend('Berdasarkan datamu, beri 3 saran prioritas untuk minggu ini, singkat dan konkret.')">🤖 Minta saran dari Gemini</button></div>`;
+  if (aiSeg === 'chat') return seg + `<div class="muted">Ngobrol dengan Gemini tentang kebiasaanmu. Ringkasan data node dikirim sebagai konteks, tanpa isi catatan pribadi kecuali kamu minta lewat tombol Ringkas AI di riwayat node.</div>
     <label class="inl" style="margin-top:10px"><input type="checkbox" ${aiFin ? 'checked' : ''} onchange="aiFin=this.checked"> <span style="color:var(--ink);font-size:14px">Sertakan ringkasan keuangan (total saja)</span></label>
     <div class="chat" id="chat">${aiMsgs.map(m => `<div class="msg ${m.role === 'user' ? 'u' : 'a'}">${esc(m.content)}</div>`).join('')}${aiBusy ? '<div class="msg a">Berpikir…</div>' : ''}</div>
     <div class="inl" style="margin-top:10px;align-items:flex-start"><textarea id="ai-in" placeholder="Tanya apa saja, misalnya: bagaimana supaya konsisten ngobrol tiap hari?" style="min-height:70px"></textarea>${emoBtn('ai-in', false)}</div>
     <div class="row"><button class="btn" onclick="aiMsgs=[];renderMenu()">Bersihkan</button><button class="btn pri" ${aiBusy ? 'disabled' : ''} onclick="aiSend(document.getElementById('ai-in').value)">Kirim</button></div>`;
-  return seg + `<div class="muted">Ceritakan tujuanmu, Claude menyusun cabang node lengkap dengan kolom data yang cocok. Kamu bisa meninjau dulu sebelum ditambahkan.</div>
+  return seg + `<div class="muted">Ceritakan tujuanmu, Gemini menyusun cabang node lengkap dengan kolom data yang cocok. Kamu bisa meninjau dulu sebelum ditambahkan.</div>
     <label for="ai-g">Tujuanmu</label><textarea id="ai-g" placeholder="Contoh: Saya ingin lancar ngobrol bahasa Inggris dalam 3 bulan">${esc((aiGen && aiGen.goal) || '')}</textarea>
     <label for="ai-p">Pasang di bawah node</label>${sel('ai-p', [['', 'Tanpa induk (cabang baru)']].concat(S.nodes.map(n => [n.id, n.t])), '')}
     <div class="row"><button class="btn pri" ${aiBusy ? 'disabled' : ''} onclick="aiMapGen()">${aiBusy ? 'Menyusun…' : '✨ Buat dengan AI'}</button></div>
@@ -4090,7 +4101,7 @@ async function aiSend(text){
     const sys = 'Kamu pelatih kebiasaan yang hangat dan praktis di dalam aplikasi Peta Misi. Jawab dalam bahasa Indonesia, singkat (maks 180 kata), konkret, tanpa basa-basi. Data pengguna:\n' + aiContext();
     const msgs = aiMsgs.slice(); while (msgs.length && msgs[0].role !== 'user') msgs.shift();
     const r = await aiCall(sys, msgs); aiMsgs.push({ role:'assistant', content:r });
-  } catch (e) { aiMsgs.push({ role:'assistant', content:AIERR }); }
+  } catch (e) { aiMsgs.push({ role:'assistant', content:aiErrText(e) }); }
   aiBusy = false; if (tab === 'menu' && sub === 'ai') renderMenu();
 }
 function aiAboutNode(id){
@@ -4109,7 +4120,7 @@ async function aiMapGen(){
     if (!Array.isArray(arr)) throw new Error('format');
     aiGen.items = arr.slice(0, 12).filter(x => x && x.t).map((x, i) => ({ t:String(x.t).slice(0, 60), i:String(x.i || '⭐').slice(0, 8), k:['habit', 'misi', 'pantang'].includes(x.k) ? x.k : 'habit', cat:CATS.some(c => c.k === x.cat) ? x.cat : 'men', df:clamp(parseInt(x.df) || 2, 1, 3), n:clamp(parseInt(x.n) || 5, 1, 60), w:clamp(parseInt(x.w) || 0, 0, 7), p:Number.isInteger(x.p) && x.p >= 0 && x.p < i ? x.p : -1, pr:PRESETS[x.pr] ? x.pr : 'none' }));
     if (!aiGen.items.length) throw new Error('kosong');
-  } catch (e) { aiGen.items = null; toast(e && /format|kosong|JSON|Unexpected/i.test(String(e.message)) ? 'Jawaban AI tidak bisa dibaca. Coba ulangi dengan tujuan yang lebih jelas.' : AIERR); }
+  } catch (e) { aiGen.items = null; toast(e && /format|kosong|JSON|Unexpected/i.test(String(e.message)) ? 'Jawaban AI tidak bisa dibaca. Coba ulangi dengan tujuan yang lebih jelas.' : aiErrText(e)); }
   aiBusy = false; if (tab === 'menu' && sub === 'ai') renderMenu();
 }
 function aiApply(){
@@ -4171,8 +4182,8 @@ function setHTML(){
     <label for="a-v">Volume efek</label><input id="a-v" type="range" min="0" max="100" value="${Math.round(S.set.vol * 100)}" oninput="setVol(this.value)">
     <div class="row"><button class="btn sm" onclick="sfx('check')">Centang</button><button class="btn sm" onclick="sfx('unlock')">Buka node</button><button class="btn sm" onclick="sfx('seed')">SEED</button><button class="btn sm" onclick="sfx('level')">Level</button><button class="btn sm" onclick="sfx('hit')">Boss</button></div>
     <h3 class="cond">Notifikasi acara</h3><div class="muted small">Pengingat acara muncul selama aplikasi terbuka.</div><div class="row"><button class="btn" onclick="setNotif()">Pengingat: ${S.set.notif ? 'nyala' : 'mati'}</button></div>
-    <h3 class="cond">AI</h3><div class="muted small">Di dalam Claude, AI jalan tanpa kunci. Di luar Claude, isi API key milikmu. Kunci hanya disimpan di perangkat ini dan tidak ikut diekspor.</div>
-    <label for="ai-k">API key (opsional)</label><input id="ai-k" type="password" autocomplete="off" value="${esc(AIKEY)}" placeholder="sk-ant-..." onchange="saveAIKey(this.value)">
+    <h3 class="cond">AI</h3><div class="muted small">Aplikasi memakai Gemini API. <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Buat API key gratis di Google AI Studio</a>. Kunci disimpan di browser perangkat ini dan tidak ikut diekspor. Jangan tempel kunci ke kode atau membagikannya. Kuota gratis mengikuti batas Google.</div>
+    <label for="ai-k">Gemini API key</label><input id="ai-k" type="password" autocomplete="off" value="${esc(AIKEY)}" placeholder="Tempel Gemini API key di sini" onchange="saveAIKey(this.value)">
     <h3 class="cond">Penyimpanan</h3><div class="muted">${KINDTXT[Store.kind]}</div><div class="muted" style="margin-top:4px">${STTXT[saveState]}</div>
     <div class="muted small" style="margin-top:4px">Ukuran data: ${fmtSize(sz)}${iz > 2 ? ', gambar ' + fmtSize(iz) : ''}. ${sz + iz > 3e6 ? 'Hampir penuh untuk batas browser, ekspor cadangan dan pertimbangkan merapikan data lama.' : 'Masih lega.'}</div>
     <div class="muted small" style="margin-top:4px">Foto progres: ${Photos.list.length} foto, ${fmtSize(phBytes())}, ${{ idb:'tersimpan di perangkat ini', store:'di penyimpanan browser yang terbatas', mem:'hanya sementara di memori' }[Photos.mode]}.</div>
@@ -4194,7 +4205,7 @@ async function setNotif(){
   if (!S.set.notif) { try { if (window.Notification && Notification.permission !== 'granted') { const p = await Notification.requestPermission(); if (p !== 'granted') { toast('Izin notifikasi ditolak. Pengingat tetap muncul sebagai pesan di layar.'); } } } catch (e) {} }
   S.set.notif = !S.set.notif; save(); renderMenu();
 }
-async function saveAIKey(v){ AIKEY = v.trim(); await Store.set(KEYAI, AIKEY); toast(AIKEY ? 'Kunci disimpan di perangkat ini.' : 'Kunci dihapus.'); }
+async function saveAIKey(v){ const key = v.trim(); if (!(await Store.set(KEYAI, key))) { toast('Gagal menyimpan kunci. Periksa penyimpanan browser.'); return; } AIKEY = key; toast(AIKEY ? 'Gemini API key disimpan di perangkat ini.' : 'Kunci dihapus.'); }
 async function saveNowBtn(){ dirty = true; imgDirty = true; await flush(); renderMenu(); toast(saveState === 'gagal' ? 'Gagal menyimpan.' : 'Tersimpan.'); }
 async function retryRead(){
   try { const t = await Store.get(KEY); if (t) S = normalize(JSON.parse(t)); canSave = true; $('#warn').classList.remove('on'); refresh(); toast('Data terbaca ulang.'); }

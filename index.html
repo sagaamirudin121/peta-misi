@@ -2441,6 +2441,20 @@ function annPts(a){
   if (a.k === 'fh') return a.pts.map(p => [a.x + p[0], a.y + p[1]]);
   return [];
 }
+function annContainsPoint(a, x, y){
+  if (a.k === 'el') return ((x - a.x) / a.w) ** 2 + ((y - a.y) / a.h) ** 2 <= 1;
+  if (a.k === 'rc') return Math.abs(x - a.x) <= a.w && Math.abs(y - a.y) <= a.h;
+  if (a.k !== 'fh' || a.cl === 0 || a.pts.length < 3) return false;
+  const pts = a.pts.map(p => [a.x + p[0], a.y + p[1]]);
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j], dx = xj - xi, dy = yj - yi;
+    const cross = (x - xi) * dy - (y - yi) * dx;
+    if (Math.abs(cross) <= 1e-6 * Math.max(1, Math.hypot(dx, dy)) && x >= Math.min(xi, xj) && x <= Math.max(xi, xj) && y >= Math.min(yi, yj) && y <= Math.max(yi, yj)) return true;
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
 function annTxt(a){ const fz = ANN_FZ[a.fz][2], ls = a.t.split('\n').slice(0, 6); mx.font = `700 ${fz}px system-ui,sans-serif`; return { fz, ls, w:Math.max(8, ...ls.map(l => mx.measureText(l).width)) + fz * .8, h:fz * 1.2 * ls.length + fz * .5 }; }
 function annBox(a){ if (a.k === 'tx') { const m = annTxt(a); return { x0:a.x - m.w / 2, x1:a.x + m.w / 2, y0:a.y - m.h / 2, y1:a.y + m.h / 2 }; } const lb = a.t.trim() ? ANN_FZ[a.fz][1] * 1.8 : 0; return { x0:a.x - a.w, x1:a.x + a.w, y0:a.y - a.h - lb, y1:a.y + a.h }; }
 function smoothPath(c, sp, closed){
@@ -2709,18 +2723,23 @@ function tidyMenu(){
     <div class="row"><button class="btn" onclick="closeModal()">Batal</button></div>`);
 }
 function searchNodes(){
-  openModal(`<h2 class="cond" style="margin:0 0 4px">Cari node</h2><input id="q-s" placeholder="Ketik nama, catatan, atau isi data" oninput="renderSearch()" autocomplete="off"><div id="q-r"></div>`);
+  openModal(`<h2 class="cond" style="margin:0 0 4px">Cari node</h2><input id="q-s" placeholder="Nama, catatan, data, atau zona;nama-area" oninput="renderSearch()" autocomplete="off"><div id="q-r"></div>`);
   renderSearch(); setTimeout(() => { const i = $('#q-s'); if (i) i.focus(); }, 120);
 }
 function renderSearch(){
-  const q = ($('#q-s').value || '').trim().toLowerCase();
+  const raw = ($('#q-s').value || '').trim(), zoneMatch = raw.match(/^zona\s*;\s*(.+)$/i);
+  const zoneName = zoneMatch ? zoneMatch[1].trim().toLowerCase() : '';
+  const zones = zoneMatch ? S.ann.filter(a => a.k !== 'tx' && a.t.trim().toLowerCase() === zoneName) : [];
+  const q = zoneMatch ? '' : raw.toLowerCase();
   const items = S.nodes.filter(n => {
+    if (zoneMatch && !zones.some(a => annContainsPoint(a, n.x, n.y))) return false;
     if (!q) return true; if (!isOpen(n)) return false;
     if ((n.t + ' ' + n.d).toLowerCase().includes(q)) return true;
     if ((Notes.data[n.id] || []).some(x => (x.t + ' ' + noteText(x)).toLowerCase().includes(q))) return true;
     return n.en.some(e => Object.values(e.v).some(v => String(v).toLowerCase().includes(q)));
   }).slice(0, 40);
-  $('#q-r').innerHTML = items.map(n => `<div class="trow" onclick="goNode('${n.id}')"><div class="tav" style="border-color:${catOf(n.cat).c}">${isOpen(n) ? orbHTML(n) : '?'}</div><div class="tt"><b>${isOpen(n) ? esc(n.t) : '???'}</b><span>${isOpen(n) ? catOf(n.cat).n + ', ' + n.log.length + ' centang' + (n.en.length ? ', ' + n.en.length + ' catatan' : '') : 'terkunci'}</span></div></div>`).join('') || '<div class="muted" style="margin-top:10px">Tidak ada yang cocok.</div>';
+  const zoneInfo = zoneMatch ? `<div class="muted small" style="margin-top:8px">${zones.length ? 'Zona: ' + esc(zoneMatch[1].trim()) : 'Zona bernama “' + esc(zoneMatch[1].trim()) + '” tidak ditemukan.'}</div>` : '';
+  $('#q-r').innerHTML = zoneInfo + (items.map(n => `<div class="trow" onclick="goNode('${n.id}')"><div class="tav" style="border-color:${catOf(n.cat).c}">${isOpen(n) ? orbHTML(n) : '?'}</div><div class="tt"><b>${isOpen(n) ? esc(n.t) : '???'}</b><span>${isOpen(n) ? catOf(n.cat).n + ', ' + n.log.length + ' centang' + (n.en.length ? ', ' + n.en.length + ' catatan' : '') : 'terkunci'}</span></div></div>`).join('') || '<div class="muted" style="margin-top:10px">Tidak ada yang cocok.</div>');
 }
 function goNode(id){ closeModal(); showTab('map'); setTimeout(() => { openSheet(id); focusNode(id); }, 80); }
 

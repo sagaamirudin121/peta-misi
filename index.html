@@ -519,7 +519,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <div class="chips" id="chips"></div>
       <div class="annbar" id="annbar"></div>
       <div class="tools" id="tools">
-        <button class="tbtn pri" onclick="nodeForm(null, openId)" aria-label="Tambah node">➕</button>
+        <button class="tbtn pri" onclick="addNodeMenu(openId)" aria-label="Tambah node">➕</button>
         <button class="tbtn" id="bLink" onclick="toggleLinkMode()" aria-label="Sambungkan node dengan gestur" aria-pressed="false">🔗</button>
         <button class="tbtn" id="b3d" onclick="toggle3D()" aria-label="Mode 3D">🧊</button>
         <button class="tbtn" onclick="recenter(true)" aria-label="Pusatkan peta">🎯</button>
@@ -634,15 +634,20 @@ let studyOpenId = null, studyFolder = 'Semua', studyQuery = '', studyPane = 'lis
 let studySelectMode = false, studySelected = new Set();
 let mapDirty = true, zDirty = true;
 const fresh = new Map();
-const find = id => S.nodes.find(n => n.id === id);
-const kids = id => S.nodes.filter(n => n.p === id);
+const mapNodes = () => S.nodes.concat(S.textNodes || []);
+const find = id => S.nodes.find(n => n.id === id) || (S.textNodes || []).find(n => n.id === id);
+const kids = id => mapNodes().filter(n => n.p === id);
 const nodeDoneAt = (n, date = today()) => {
   if (!n.weekly) return !!n.dn && (!n.sd || n.dn >= n.sd);
   const marked = (!!n.dn && (!n.sd || n.dn >= n.sd) && weekKey(n.dn) === weekKey(date)) ||
     S.led.some(e => e.t === 'node' && e.id === n.id && cleanDate(e.d) && weekKey(e.d) === weekKey(date) && (!n.sd || e.d >= n.sd));
   return marked && isComplete(n, date);
 };
-const isOpen = n => { if (!n.p) return true; const p = find(n.p); return p ? nodeDoneAt(p) : true; };
+const isOpen = n => {
+  let p = n.p ? find(n.p) : null, depth = 0;
+  while (p && p.textNode && depth++ < 80) p = p.p ? find(p.p) : null;
+  return p ? nodeDoneAt(p) : true;
+};
 const status = n => !isOpen(n) ? 'locked' : n.sd && today() < n.sd ? 'scheduled' : nodeDoneAt(n) ? 'done' : 'active';
 const isBig = n => !!n.big || n.rw > 0;
 const totalXP = () => S.led.reduce((a, e) => a + (e.xp || 0), 0);
@@ -667,7 +672,7 @@ function blankFin(){
     rules:{ auto:false, pu:20, pd:10 } };
 }
 function blank(){
-  return { v:4, pilot:'Pilot', setup:false, created:today(), nodes:[], links:[], inbox:[], study:{ folders:['Umum'], notes:[] }, led:[], bosses:[], buys:[], freeze:0, frozen:[], ach:{}, mood:{}, jr:{}, foc:{}, ft:null, events:[], ann:[], lastBak:'',
+  return { v:4, pilot:'Pilot', setup:false, created:today(), nodes:[], textNodes:[], links:[], inbox:[], study:{ folders:['Umum'], notes:[] }, led:[], bosses:[], buys:[], freeze:0, frozen:[], ach:{}, mood:{}, jr:{}, foc:{}, ft:null, events:[], ann:[], lastBak:'',
     shop:[{ id:'s1', t:'Nonton satu episode', i:'📺', cost:60 }, { id:'s2', t:'Jajan favorit', i:'🧋', cost:80 }, { id:'s3', t:'Main game satu jam', i:'🎮', cost:120 }, { id:'s4', t:'Hari santai penuh', i:'🛋️', cost:400 }],
     fin:blankFin(),
     set:{ snd:true, vol:.6, vib:true, bgmOn:false, bgmVol:.5, bgmShuf:false, bgmRep:'all', bgmCur:'g1', bgmAuto:false, bg:'auto', bgCustom:'', bgFx:'none', bgBright:100, bgGrade:'none', bgGrain:false, bgVig:true, bgQ:1, bgInt:70, bgFps:30, theme:'auto', m3d:false, orbit:false, labels:true, mini:true, notif:false, rec:[], edgeMode:'bawaan', edgeCol:'#4cd7ff', annOn:true, annCol:'#ffc857' } };
@@ -700,6 +705,14 @@ function normNode(n, v1){
     sz:normSz(n.sz), fr:FRAMES_K.includes(n.fr) ? n.fr : 'bulat', fs:FSTY_K.includes(n.fs) ? n.fs : 'tunggal', fc:HEX_RE.test(n.fc) ? n.fc.toLowerCase() : '', ec:HEX_RE.test(n.ec) ? n.ec.toLowerCase() : '',
     sd:cleanDate(n.sd) ? n.sd : '', weekly:!!n.weekly };
 }
+function normTextNodes(a){
+  if (!Array.isArray(a)) return [];
+  return a.filter(n => n && typeof n === 'object').slice(0, 2000).map(n => ({
+    id:String(n.id || uid()).slice(0, 40), t:String(n.t || '').trim().slice(0, 240),
+    p:n.p ? String(n.p).slice(0, 40) : null, x:clamp(Number(n.x) || 0, -1e6, 1e6), y:clamp(Number(n.y) || 0, -1e6, 1e6),
+    c:HEX_RE.test(n.c) ? n.c.toLowerCase() : '#ffc857', sz:normSz(n.sz), textNode:true
+  })).filter(n => n.t);
+}
 function normStudy(raw){
   const src = raw && typeof raw === 'object' ? raw : {}, folders = [...new Set((Array.isArray(src.folders) ? src.folders : []).filter(x => typeof x === 'string').map(x => x.trim().slice(0, 40)).filter(Boolean))].slice(0, 80);
   if (!folders.includes('Umum')) folders.unshift('Umum');
@@ -719,11 +732,13 @@ function normalize(raw){
   const v1 = (raw.v || 1) < 2, out = blank();
   out.pilot = String(raw.pilot || 'Pilot').slice(0, 24); out.setup = true; out.created = cleanDate(raw.created) ? raw.created : today();
   out.nodes = raw.nodes.map(n => normNode(n, v1));
+  const nodeIds = new Set(out.nodes.map(n => n.id)), textIds = new Set();
+  out.textNodes = normTextNodes(raw.textNodes).filter(n => { if (nodeIds.has(n.id) || textIds.has(n.id)) return false; textIds.add(n.id); return true; });
   out.inbox = normInbox(raw.inbox); out.study = normStudy(raw.study);
-  const ids = new Set(out.nodes.map(n => n.id));
-  out.nodes.forEach(n => { if (n.p && !ids.has(n.p)) n.p = null; });
-  out.nodes.forEach(n => { const seen = new Set([n.id]); let p = n.p; while (p) { if (seen.has(p)) { n.p = null; break; } seen.add(p); const q = out.nodes.find(x => x.id === p); p = q ? q.p : null; } });
-  out.links = normLinks(raw.links, out.nodes);
+  const allNodes = out.nodes.concat(out.textNodes), ids = new Set(allNodes.map(n => n.id));
+  allNodes.forEach(n => { if (n.p && !ids.has(n.p)) n.p = null; });
+  allNodes.forEach(n => { const seen = new Set([n.id]); let p = n.p; while (p) { if (seen.has(p)) { n.p = null; break; } seen.add(p); const q = allNodes.find(x => x.id === p); p = q ? q.p : null; } });
+  out.links = normLinks(raw.links, allNodes);
   if (v1) {
     out.nodes.forEach(n => { n.log.forEach(d => out.led.push({ t:'cek', id:n.id, d, xp:XPB[n.df], c:CB[n.df] })); if (n.dn) out.led.push({ t:'node', id:n.id, d:n.dn, xp:25 * n.df, c:15 * n.df }); });
     return out;
@@ -2394,19 +2409,19 @@ function build(spec, p, out){
 }
 function applyTemplate(key){
   const out = []; build(TPL[key].t, null, out);
-  S.nodes = out; S.links = []; S.led = []; S.bosses = []; S.ach = {}; S.frozen = []; S.freeze = 0; S.buys = [];
+  S.nodes = out; S.textNodes = []; S.links = []; S.led = []; S.bosses = []; S.ach = {}; S.frozen = []; S.freeze = 0; S.buys = [];
   autoLayout('radial');
 }
 function autoLayout(kind){
   kind = kind || 'radial';
-  const roots = S.nodes.filter(n => !n.p || !find(n.p)), memo = new Map();
+  const nodes = mapNodes(), roots = nodes.filter(n => !n.p || !find(n.p)), memo = new Map();
   const cnt = n => { if (memo.has(n.id)) return memo.get(n.id); const ks = kids(n.id), v = ks.length ? ks.reduce((a, c) => a + cnt(c), 0) : 1; memo.set(n.id, v); return v; };
   const leaves = roots.reduce((a, r) => a + cnt(r), 0);
   if (kind === 'tree') {
     let yc = 0; const put = (n, d) => { const ks = kids(n.id); if (!ks.length) { n.y = yc * 115; yc++; } else { ks.forEach(c => put(c, d + 1)); n.y = (ks[0].y + ks[ks.length - 1].y) / 2; } n.x = d * 200; };
     roots.forEach(r => put(r, 0));
-    const ys = S.nodes.map(n => n.y), xs = S.nodes.map(n => n.x), cy = (Math.min(...ys) + Math.max(...ys)) / 2, cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-    S.nodes.forEach(n => { n.y = Math.round(n.y - cy); n.x = Math.round(n.x - cx); });
+    const ys = nodes.map(n => n.y), xs = nodes.map(n => n.x), cy = (Math.min(...ys) + Math.max(...ys)) / 2, cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+    nodes.forEach(n => { n.y = Math.round(n.y - cy); n.x = Math.round(n.x - cx); });
   } else if (kind === 'spiral') {
     const order = []; const q = roots.slice(); while (q.length) { const n = q.shift(); order.push(n); kids(n.id).forEach(c => q.push(c)); }
     order.forEach((n, i) => { const a = i * 2.399963, r = i === 0 ? 0 : 90 + Math.sqrt(i) * 115; n.x = Math.round(Math.cos(a) * r); n.y = Math.round(Math.sin(a) * r); });
@@ -2424,7 +2439,7 @@ function freeSpot(parent){
   for (let i = 0; i < 30; i++) {
     const a = base + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .45, ds = dist + Math.floor(i / 12) * 60;
     const x = Math.round((parent ? parent.x : 0) + Math.cos(a) * ds), y = Math.round((parent ? parent.y : 0) + Math.sin(a) * ds);
-    best = { x, y }; if (S.nodes.every(n => Math.hypot(n.x - x, n.y - y) >= 105)) break;
+    best = { x, y }; if (mapNodes().every(n => Math.hypot(n.x - x, n.y - y) >= 105)) break;
   }
   return best;
 }
@@ -2448,7 +2463,7 @@ function sizeMap(){
 function depthOf(n){ let d = 0, p = n.p ? find(n.p) : null, g = 0; while (p && g++ < 80) { d++; p = p.p ? find(p.p) : null; } return d; }
 function prepNodes(){
   ZM.clear(); DEP.clear(); let r = 300;
-  S.nodes.forEach(n => { const ci = CATS.findIndex(c => c.k === n.cat), dp = depthOf(n), z = (ci - 2.5) * 120 + Math.sin(dp * 1.7) * 28; ZM.set(n.id, z); DEP.set(n.id, dp); r = Math.max(r, Math.hypot(n.x, n.y, z) + 37 * ((n.sz || 1) - 1)); });
+  mapNodes().forEach(n => { const ci = CATS.findIndex(c => c.k === n.cat), dp = depthOf(n), z = ci < 0 ? Math.sin(dp * 1.7) * 28 : (ci - 2.5) * 120 + Math.sin(dp * 1.7) * 28; ZM.set(n.id, z); DEP.set(n.id, dp); r = Math.max(r, Math.hypot(n.x, n.y, z) + (n.textNode ? 140 : 37) * (n.sz || 1)); });
   worldR = r; PD = Math.max(1000, r * 2.2); zDirty = false;
   if (!dust) { dust = []; for (let i = 0; i < 160; i++) dust.push([rnd(-1, 1), rnd(-1, 1), rnd(-1, 1), Math.random()]); }
 }
@@ -2457,6 +2472,30 @@ function proj(x, y, z, ox, oy){
   const X1 = x * cy + zz * sy, Z1 = -x * sy + zz * cy, Y2 = y * cp - Z1 * sp, Z2 = y * sp + Z1 * cp, f = PD / Math.max(120, PD + Z2);
   const px = ox === undefined ? cam.x : ox, py = oy === undefined ? cam.y : oy;
   return { sx:MW / 2 + px + X1 * cam.k * f, sy:MH / 2 + py + Y2 * cam.k * f, s:cam.k * f, f, z:Z2 };
+}
+function textNodeBox(n){
+  mx.font = '600 16px system-ui,sans-serif';
+  const lines = [];
+  String(n.t || '').split('\n').forEach(part => {
+    let line = '';
+    part.split(/\s+/).filter(Boolean).forEach(word => {
+      const next = line ? line + ' ' + word : word;
+      if (line && mx.measureText(next).width > 220) { lines.push(line); line = word; } else line = next;
+    });
+    lines.push(line);
+  });
+  const ls = lines.slice(0, 8), w = Math.min(248, Math.max(54, ...ls.map(l => mx.measureText(l).width + 28)));
+  return { lines:ls, w, h:Math.max(42, ls.length * 22 + 20) };
+}
+function drawTextNode(c, n, P){
+  const b = textNodeBox(n), s = P.s * (n.sz || 1), w = b.w * s, h = b.h * s, x = P.sx - w / 2, y = P.sy - h / 2;
+  if (s < .12 || x > MW + 400 || x + w < -400 || y > MH + 300 || y + h < -300) return;
+  c.save(); c.globalAlpha = clamp((P.f - .55) * 1.6 + .35, .35, 1);
+  c.fillStyle = COL.panel; c.strokeStyle = openId === n.id ? COL.accent : n.c; c.lineWidth = Math.max(1.2, 1.6 * s);
+  rrect(c, x, y, w, h, Math.min(12 * s, h / 3)); c.fill(); c.stroke();
+  c.fillStyle = COL.ink; c.font = `600 ${Math.max(8, 16 * s)}px system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  b.lines.forEach((line, i) => c.fillText(line, P.sx, P.sy + (i - (b.lines.length - 1) / 2) * 22 * s, w - 20 * s));
+  c.restore();
 }
 function set3D(on, instant){
   S.set.m3d = !!on;
@@ -2496,12 +2535,13 @@ document.addEventListener('fullscreenchange', fullscreenChanged);
 function mapBounds(){
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   S.nodes.forEach(n => { const r = 37 * (n.sz || 1), fb = frameOf(n.fr).bot; x0 = Math.min(x0, n.x - r - 33); x1 = Math.max(x1, n.x + r + 33); y0 = Math.min(y0, n.y - r - 43); y1 = Math.max(y1, n.y + r * fb + 53); });
+  (S.textNodes || []).forEach(n => { const b = textNodeBox(n); x0 = Math.min(x0, n.x - b.w / 2 - 12); x1 = Math.max(x1, n.x + b.w / 2 + 12); y0 = Math.min(y0, n.y - b.h / 2 - 12); y1 = Math.max(y1, n.y + b.h / 2 + 12); });
   if (S.set.annOn !== false) S.ann.forEach(a => { const b = annBox(a); x0 = Math.min(x0, b.x0 - 10); x1 = Math.max(x1, b.x1 + 10); y0 = Math.min(y0, b.y0 - 10); y1 = Math.max(y1, b.y1 + 10); });
   if (!isFinite(x0)) return { x0:-200, x1:200, y0:-200, y1:200 };
   return { x0, x1, y0, y1 };
 }
 function recenter(anim){
-  if (!S.nodes.length && !S.ann.length) { cam.x = cam.y = 0; cam.k = 1; mapDirty = true; return; }
+  if (!mapNodes().length && !S.ann.length) { cam.x = cam.y = 0; cam.k = 1; mapDirty = true; return; }
   if (zDirty) prepNodes();
   if (!MW || MW < 120) sizeMap();
   let tx, ty, tk;
@@ -2680,27 +2720,29 @@ function drawLinkPreview(c, P){
   c.restore();
 }
 function drawMini(c){
-  MINI = null; if (!S.set.mini || S.nodes.length < 4 || openId) return;
-  const w = 84, h = 84, x = 10, y = MH - h - 10, xs = S.nodes.map(n => n.x), ys = S.nodes.map(n => n.y);
+  const nodes = mapNodes();
+  MINI = null; if (!S.set.mini || nodes.length < 4 || openId) return;
+  const w = 84, h = 84, x = 10, y = MH - h - 10, xs = nodes.map(n => n.x), ys = nodes.map(n => n.y);
   const x0 = Math.min(...xs) - 60, x1 = Math.max(...xs) + 60, y0 = Math.min(...ys) - 60, y1 = Math.max(...ys) + 60, sc = Math.min((w - 8) / (x1 - x0), (h - 8) / (y1 - y0));
   const ox = x + w / 2 - (x0 + x1) / 2 * sc, oy = y + h / 2 - (y0 + y1) / 2 * sc;
   c.globalAlpha = .82; c.fillStyle = COL.panel; c.strokeStyle = COL.line; c.lineWidth = 1; c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, 10) : c.rect(x, y, w, h); c.fill(); c.stroke(); c.globalAlpha = 1;
-  c.strokeStyle = COL.lock; c.lineWidth = 1; S.nodes.forEach(n => { const p = n.p && find(n.p); if (p) { c.beginPath(); c.moveTo(ox + p.x * sc, oy + p.y * sc); c.lineTo(ox + n.x * sc, oy + n.y * sc); c.stroke(); } });
+  c.strokeStyle = COL.lock; c.lineWidth = 1; nodes.forEach(n => { const p = n.p && find(n.p); if (p) { c.beginPath(); c.moveTo(ox + p.x * sc, oy + p.y * sc); c.lineTo(ox + n.x * sc, oy + n.y * sc); c.stroke(); } });
   if (S.links && S.links.length) { c.save(); c.strokeStyle = COL.cyan; c.lineWidth = 1.4; c.setLineDash([3, 2]); S.links.forEach(l => { const a = find(l.a), b = find(l.b); if (a && b) { c.beginPath(); c.moveTo(ox + a.x * sc, oy + a.y * sc); c.lineTo(ox + b.x * sc, oy + b.y * sc); c.stroke(); } }); c.restore(); }
-  S.nodes.forEach(n => { c.fillStyle = status(n) === 'locked' ? COL.lock : catOf(n.cat).c; c.beginPath(); c.arc(ox + n.x * sc, oy + n.y * sc, 2.6, 0, 6.283); c.fill(); });
+  nodes.forEach(n => { c.fillStyle = n.textNode ? n.c : status(n) === 'locked' ? COL.lock : catOf(n.cat).c; c.beginPath(); c.arc(ox + n.x * sc, oy + n.y * sc, 2.6, 0, 6.283); c.fill(); });
   if (cam.t3 < .3) { const vx0 = (0 - MW / 2 - cam.x) / cam.k, vx1 = (MW - MW / 2 - cam.x) / cam.k, vy0 = (0 - MH / 2 - cam.y) / cam.k, vy1 = (MH - MH / 2 - cam.y) / cam.k; c.strokeStyle = COL.accent; c.lineWidth = 1.5; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.strokeRect(ox + vx0 * sc, oy + vy0 * sc, (vx1 - vx0) * sc, (vy1 - vy0) * sc); c.restore(); }
   MINI = { x, y, w, h, ox, oy, sc };
 }
 function drawMap(now){
   const c = mx; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, MW, MH);
-  if (!S.nodes.length) { hitList = []; if (S.ann.length) { drawGrid(c); drawAnnShapes(c); drawAnnLabels(c); } if (!annMode) { c.fillStyle = COL.mute; c.font = '15px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('Belum ada node. Ketuk ➕ untuk membuat yang pertama.', MW / 2, MH / 2); } return; }
+  const nodes = mapNodes();
+  if (!nodes.length) { hitList = []; if (S.ann.length) { drawGrid(c); drawAnnShapes(c); drawAnnLabels(c); } if (!annMode) { c.fillStyle = COL.mute; c.font = '15px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('Belum ada node. Ketuk ➕ untuk membuat yang pertama.', MW / 2, MH / 2); } return; }
   drawGrid(c); if (cam.t3 > .05) drawDust(c);
   drawAnnShapes(c);
-  const P = new Map(); S.nodes.forEach(n => P.set(n.id, proj(n.x, n.y, ZM.get(n.id) || 0)));
-  S.nodes.forEach(n => { const p = n.p && find(n.p); if (!p) return; const A = P.get(p.id), B = P.get(n.id), op = isOpen(n), col = edgeCol(p, n, op); drawEdge(c, A, B, op, clamp(((A.f + B.f) / 2 - .55) * 1.6 + .35, .3, 1) * (catF && n.cat !== catF && p.cat !== catF ? .25 : 1) * (!op && col !== COL.lock ? .6 : 1), col); });
+  const P = new Map(); nodes.forEach(n => P.set(n.id, proj(n.x, n.y, ZM.get(n.id) || 0)));
+  nodes.forEach(n => { const p = n.p && find(n.p); if (!p) return; const A = P.get(p.id), B = P.get(n.id), op = n.textNode || isOpen(n), col = n.textNode || p.textNode ? (n.textNode ? n.c : p.c) : edgeCol(p, n, op); drawEdge(c, A, B, op, clamp(((A.f + B.f) / 2 - .55) * 1.6 + .35, .3, 1) * (catF && n.cat !== catF && p.cat !== catF ? .25 : 1) * (!op && col !== COL.lock ? .6 : 1), col); });
   drawLinkEdges(c, P);
-  const arr = S.nodes.map(n => ({ n, p:P.get(n.id) })).sort((a, b) => b.p.z - a.p.z);
-  arr.forEach(o => drawOrb(c, o.n, o.p, now));
+  const arr = nodes.map(n => ({ n, p:P.get(n.id) })).sort((a, b) => b.p.z - a.p.z);
+  arr.forEach(o => o.n.textNode ? drawTextNode(c, o.n, o.p) : drawOrb(c, o.n, o.p, now));
   drawLinkPreview(c, P);
   drawAnnLabels(c);
   hitList = arr.slice().reverse(); drawMini(c);
@@ -2893,7 +2935,13 @@ function annDown(px, py){
 const pts = new Map(); let g = { mode:null }, lastTap = { t:0, x:0, y:0 }, linkMode = false;
 const pdist = () => { const a = [...pts.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
 const pmid = () => { const a = [...pts.values()]; return { x:(a[0].x + a[1].x) / 2, y:(a[0].y + a[1].y) / 2 }; };
-function hitNode(px, py){ for (const o of hitList) { const R = 37 * o.p.s * (o.n.sz || 1); if (R >= 2.5 && Math.hypot(px - o.p.sx, py - o.p.sy) <= R + 8) return o.n; } return null; }
+function hitNode(px, py){
+  for (const o of hitList) {
+    if (o.n.textNode) { const b = textNodeBox(o.n), w = b.w * o.p.s * o.n.sz, h = b.h * o.p.s * o.n.sz; if (px >= o.p.sx - w / 2 - 8 && px <= o.p.sx + w / 2 + 8 && py >= o.p.sy - h / 2 - 8 && py <= o.p.sy + h / 2 + 8) return o.n; }
+    else { const R = 37 * o.p.s * (o.n.sz || 1); if (R >= 2.5 && Math.hypot(px - o.p.sx, py - o.p.sy) <= R + 8) return o.n; }
+  }
+  return null;
+}
 function syncLinkUI(){
   const b = $('#bLink'), hint = $('#linkHint');
   if (b) { b.classList.toggle('on', linkMode); b.setAttribute('aria-pressed', String(linkMode)); }
@@ -2951,7 +2999,7 @@ mc.addEventListener('pointerdown', e => {
   const hit = hitNode(px, py);
   if (linkMode && hit) { g = { mode:'link', from:hit.id, target:null, sx:px, sy:py, x:px, y:py, moved:false }; dragging = true; mapDirty = true; return; }
   g = { mode:'pending', id:hit ? hit.id : null, sx:px, sy:py, px0:cam.x, py0:cam.y, moved:false, lx:px, ly:py, lt:e.timeStamp, svy:0, svp:0 };
-  if (g.id && edit && S.nodes.length) { const n = find(g.id); g.nx = n.x; g.ny = n.y; }
+  if (g.id && edit && mapNodes().length) { const n = find(g.id); g.nx = n.x; g.ny = n.y; }
   dragging = true;
 });
 mc.addEventListener('pointermove', e => {
@@ -3090,8 +3138,14 @@ function renderSearch(){
     if ((Notes.data[n.id] || []).some(x => (x.t + ' ' + noteText(x)).toLowerCase().includes(q))) return true;
     return n.en.some(e => Object.values(e.v).some(v => String(v).toLowerCase().includes(q)));
   }).slice(0, 40);
+  const textItems = (S.textNodes || []).filter(n => {
+    if (zoneMatch && !zones.some(a => annContainsPoint(a, n.x, n.y))) return false;
+    return !q || n.t.toLowerCase().includes(q);
+  }).slice(0, 40);
   const zoneInfo = zoneMatch ? `<div class="muted small" style="margin-top:8px">${zones.length ? 'Zona: ' + esc(zoneMatch[1].trim()) : 'Zona bernama “' + esc(zoneMatch[1].trim()) + '” tidak ditemukan.'}</div>` : '';
-  $('#q-r').innerHTML = zoneInfo + (items.map(n => `<div class="trow" onclick="goNode('${n.id}')"><div class="tav" style="border-color:${catOf(n.cat).c}">${isOpen(n) ? orbHTML(n) : '?'}</div><div class="tt"><b>${isOpen(n) ? esc(n.t) : '???'}</b><span>${isOpen(n) ? catOf(n.cat).n + ', ' + n.log.length + ' centang' + (n.en.length ? ', ' + n.en.length + ' catatan' : '') : 'terkunci'}</span></div></div>`).join('') || '<div class="muted" style="margin-top:10px">Tidak ada yang cocok.</div>');
+  const rows = items.map(n => `<div class="trow" onclick="goNode('${n.id}')"><div class="tav" style="border-color:${catOf(n.cat).c}">${isOpen(n) ? orbHTML(n) : '?'}</div><div class="tt"><b>${isOpen(n) ? esc(n.t) : '???'}</b><span>${isOpen(n) ? catOf(n.cat).n + ', ' + n.log.length + ' centang' + (n.en.length ? ', ' + n.en.length + ' catatan' : '') : 'terkunci'}</span></div></div>`).join('') +
+    textItems.map(n => `<div class="trow" onclick="goNode('${n.id}')"><div class="tav" style="border-color:${esc(n.c)}">📝</div><div class="tt"><b>${esc(n.t)}</b><span>Node teks · tanpa progres</span></div></div>`).join('');
+  $('#q-r').innerHTML = zoneInfo + (rows || '<div class="muted" style="margin-top:10px">Tidak ada yang cocok.</div>');
 }
 function goNode(id){ closeModal(); showTab('map'); setTimeout(() => { openSheet(id); focusNode(id); }, 80); }
 
@@ -3100,6 +3154,7 @@ function closeSheet(){ openId = null; $('#sheet').classList.remove('open'); mapD
 function openSheet(id){ openId = id; fillSheet(id); $('#sheet').classList.add('open'); mapDirty = true; setTimeout(() => revealNode(id), 30); }
 function fillSheet(id){
   const n = find(id); if (!n) return;
+  if (n.textNode) { fillTextSheet(n); return; }
   const st = status(n), lock = st === 'locked', td = today(), par = n.p && find(n.p);
   const stLabel = { locked:'terkunci', scheduled:'menunggu tanggal mulai', active:'sedang berjalan', done:'tuntas' }[st];
   let h = `<div class="grab"></div><div class="shead"><div class="av ${st}">${lock ? '?' : orbHTML(n)}</div><div style="min-width:0"><div class="stitle cond">${lock ? '???' : esc(n.t)}</div><div class="ssub">${isBig(n) ? 'Misi besar, ' : ''}${TYPES[n.k]}, ${stLabel}</div></div></div>`;
@@ -3128,15 +3183,60 @@ function fillSheet(id){
     }
   }
   h += `<div class="szrow"><button class="btn sm" onclick="nodeSize('${n.id}',-1)" aria-label="Perkecil node">➖</button><span class="muted">Ukuran node ${Math.round((n.sz || 1) * 100)}%</span><button class="btn sm" onclick="nodeSize('${n.id}',1)" aria-label="Perbesar node">➕</button><button class="btn sm" onclick="styleForm('${n.id}')">🎨 Bingkai</button></div>`;
-  h += `<div class="row"><button class="btn" onclick="nodeForm(null,'${n.id}')">Tambah cabang</button><button class="btn" onclick="nodeForm('${n.id}')">Ubah</button>${lock ? '' : `<button class="btn" onclick="focusStart('${n.id}')">⏱️ Fokus</button>`}</div>
+  h += `<div class="row"><button class="btn" onclick="addNodeMenu('${n.id}')">Tambah cabang</button><button class="btn" onclick="nodeForm('${n.id}')">Ubah</button>${lock ? '' : `<button class="btn" onclick="focusStart('${n.id}')">⏱️ Fokus</button>`}</div>
     <div class="row"><button class="btn warn" onclick="delNode('${n.id}')">${armKey === 'n' + n.id ? 'Yakin hapus' + (noteCount(n.id) ? ' beserta ' + noteCount(n.id) + ' catatan' : '') + '?' + (Photos.cnt.get(n.id) ? ' Foto tetap di Galeri.' : '') : 'Hapus'}</button><button class="btn" onclick="closeSheet()">Tutup</button></div>`;
   $('#sheet').innerHTML = h;
 }
 function delNode(id){
   if (!armed('n' + id)) { fillSheet(id); return; }
-  const n = find(id); kids(id).forEach(c => c.p = n.p);
-  S.nodes = S.nodes.filter(x => x.id !== id); S.links = S.links.filter(x => x.a !== id && x.b !== id); if (IMG[id]) setImg(id, null); if (Notes.data[id]) { delete Notes.data[id]; Notes.dirty.add(id); }
+  const n = find(id); if (!n) return; kids(id).forEach(c => c.p = n.p);
+  if (n.textNode) S.textNodes = S.textNodes.filter(x => x.id !== id);
+  else {
+    S.nodes = S.nodes.filter(x => x.id !== id); if (IMG[id]) setImg(id, null); if (Notes.data[id]) { delete Notes.data[id]; Notes.dirty.add(id); }
+  }
+  S.links = S.links.filter(x => x.a !== id && x.b !== id);
   openId = null; $('#sheet').classList.remove('open'); zDirty = true; mapDirty = true; save(); refresh(); toast('Node dihapus.');
+}
+function addNodeMenu(parentId){
+  const parent = parentId && find(parentId);
+  openModal(`<h2 class="cond" style="margin:0 0 4px">Tambahkan node</h2><p class="muted">${parent ? 'Node baru akan menjadi cabang dari “' + esc(parent.t) + '”.' : 'Pilih jenis node yang ingin ditambahkan.'}</p>
+    <button class="tpl" onclick="closeModal();nodeForm(null,${parent ? `'${esc(parent.id)}'` : 'null'})"><b>⚡ Node progres</b><span>Kebiasaan, misi, atau pantangan yang punya centang dan progres.</span></button>
+    <button class="tpl" onclick="closeModal();textNodeForm(null,${parent ? `'${esc(parent.id)}'` : 'null'})"><b>📝 Node teks / mind map</b><span>Ide atau catatan yang bisa menjadi induk–anak dan disambungkan ke node lain, tanpa progres atau XP.</span></button>
+    <div class="row"><button class="btn" onclick="closeModal()">Batal</button></div>`);
+}
+function fillTextSheet(n){
+  const parent = n.p && find(n.p), children = kids(n.id).length;
+  $('#sheet').innerHTML = `<div class="grab"></div><div class="shead"><div class="av" style="border-color:${esc(n.c)}">📝</div><div style="min-width:0"><div class="stitle cond">${esc(n.t)}</div><div class="ssub">Node teks · tanpa progres</div></div></div>
+    ${parent ? `<div class="muted small">Induk: ${esc(parent.t)}</div>` : '<div class="muted small">Node utama</div>'}
+    <div class="card" style="white-space:pre-wrap;margin:10px 0;border-color:${esc(n.c)}">${esc(n.t)}</div>
+    <div class="muted small">${children} cabang</div>
+    <div class="row"><button class="btn" onclick="addNodeMenu('${esc(n.id)}')">Tambah cabang</button><button class="btn" onclick="textNodeForm('${esc(n.id)}')">Ubah teks</button></div>
+    <div class="row"><button class="btn warn" onclick="delNode('${esc(n.id)}')">${armKey === 'n' + n.id ? 'Yakin hapus?' : 'Hapus'}</button><button class="btn" onclick="closeSheet()">Tutup</button></div>`;
+}
+function textNodeForm(id, parentId){
+  const n = id ? find(id) : null, ex = n ? descendants(n.id) : new Set(), parent = !n && parentId ? find(parentId) : null;
+  const currentParent = n ? n.p || '' : parent ? parent.id : '';
+  const opts = [['', 'Tanpa induk']].concat(mapNodes().filter(x => (!n || (x.id !== n.id && !ex.has(x.id)))).map(x => [x.id, x.t]));
+  window._textNodeEdit = { id:n ? n.id : uid(), existing:n };
+  openModal(`<h2 class="cond" style="margin:0 0 4px">${n ? 'Ubah node teks' : 'Node teks baru'}</h2><div class="muted small">Teks ini menjadi node mind map, bukan progres atau sumber XP.</div>
+    <label for="tn-t">Teks</label><textarea id="tn-t" maxlength="240" style="min-height:100px" placeholder="Contoh: Ide utama atau pertanyaan">${n ? esc(n.t) : ''}</textarea>
+    <label for="tn-p">Induk</label>${sel('tn-p', opts, currentParent)}
+    <label for="tn-c">Warna bingkai</label><input id="tn-c" type="color" value="${n ? esc(n.c) : '#ffc857'}">
+    <label for="tn-sz">Ukuran</label><input id="tn-sz" type="range" min="50" max="200" step="10" value="${Math.round((n ? n.sz : 1) * 100)}">
+    <div class="row"><button class="btn" onclick="closeModal()">Batal</button><button class="btn pri" onclick="saveTextNode()">Simpan</button></div>`);
+}
+function saveTextNode(){
+  const edit = window._textNodeEdit, t = $('#tn-t').value.trim().slice(0, 240), p = $('#tn-p').value || null;
+  if (!t) { sfx('err'); toast('Isi teks node dulu.'); return; }
+  if (edit.existing && (p === edit.id || descendants(edit.id).has(p))) { toast('Node tidak bisa menjadi induk bagi dirinya sendiri atau turunannya.'); return; }
+  let n = edit.existing;
+  if (n) Object.assign(n, { t, p, c:$('#tn-c').value, sz:normSz(Number($('#tn-sz').value) / 100) });
+  else {
+    const par = p && find(p), sp = freeSpot(par);
+    n = { id:edit.id, t, p, c:$('#tn-c').value, sz:normSz(Number($('#tn-sz').value) / 100), x:sp.x, y:sp.y, textNode:true };
+    S.textNodes.push(n);
+  }
+  window._textNodeEdit = null; zDirty = true; mapDirty = true; closeModal(); save(); refresh(); openSheet(n.id); toast(edit.existing ? 'Node teks diperbarui.' : 'Node teks ditambahkan.');
 }
 function nodeScreen(n){
   if (zDirty) prepNodes(); const r = mc.getBoundingClientRect(), p = proj(n.x, n.y, ZM.get(n.id) || 0);
@@ -3281,7 +3381,7 @@ function nodeForm(id, parentId){
   const pa = !n && parentId ? find(parentId) : null;
   NF = { id:n ? n.id : uid(), inboxId:prefill ? prefill.id : '', sch:n ? JSON.parse(JSON.stringify(n.sch)) : [], img:undefined, hasEn:n ? n.en.length > 0 : false, fr:n ? n.fr || 'bulat' : pa ? pa.fr || 'bulat' : 'bulat', fs:n ? n.fs || 'tunggal' : pa ? pa.fs || 'tunggal' : 'tunggal', fc:n ? n.fc || '' : pa ? pa.fc || '' : '', ec:n ? n.ec || '' : '', sz:n ? n.sz || 1 : 1 };
   ST = { o:NF, live:false, st:n ? status(n) : 'active' };
-  const popts = [['', 'Tanpa induk (selalu terbuka)']].concat(S.nodes.filter(x => !n || (x.id !== n.id && !ex.has(x.id))).map(x => [x.id, x.t]));
+  const popts = [['', 'Tanpa induk (selalu terbuka)']].concat(mapNodes().filter(x => !n || (x.id !== n.id && !ex.has(x.id))).map(x => [x.id, x.t]));
   const k = n ? n.k : 'habit';
   openModal(`<h2 class="cond" style="margin:0 0 4px">${n ? 'Ubah node' : 'Node baru'}</h2>
     <label for="f-t">Nama</label><div class="inl"><input id="f-t" maxlength="60" value="${n ? esc(n.t) : prefill ? esc(prefill.t) : ''}" placeholder="Contoh: Ngobrol dengan teman baru">${emoBtn('f-t', false)}</div>

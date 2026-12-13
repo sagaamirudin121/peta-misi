@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ed">
+<meta name="description" content="Buku catatan dan jurnal belajar pribadi yang cantik, cepat, dan bisa dipakai offline.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Ruang Tulis — Catatan & Jurnal</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--bg:#f6f3ed;--surface:#fffefa;--paper:#fff;--ink:#283442;--muted:#75808a;--line:#e6e1d8;--accent:#8ca99a;--accent-strong:#557866;--rose:#d5a5a0;--gold:#d8b976;--lav:#aaa1c5;--shadow:0 12px 34px rgba(48,57,51,.08);--radius:20px;--nav-h:68px}
+html[data-theme=dark]{color-scheme:dark;--bg:#171d20;--surface:#20282a;--paper:#252e30;--ink:#e7e9e4;--muted:#a3ada9;--line:#35403f;--accent:#87a997;--accent-strong:#b8d5c3;--rose:#c69390;--gold:#d3b76d;--lav:#a99ec5;--shadow:0 12px 34px rgba(0,0,0,.2)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:ui-rounded,"Avenir Next",Avenir,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{min-height:100dvh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,[contenteditable=true]:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
+#app{min-height:100dvh;padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom))}
+.topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px max(16px,env(safe-area-inset-left)) 10px;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(16px);border-bottom:1px solid color-mix(in srgb,var(--line) 75%,transparent)}
+.brand-mark{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:14px;background:var(--accent);color:#fff;font-size:20px}
+.brand{flex:1;min-width:0}.brand strong{display:block;font-family:Georgia,serif;font-size:18px;letter-spacing:-.3px}.brand span{display:block;color:var(--muted);font-size:10px;letter-spacing:1.6px;text-transform:uppercase}
+.icon-btn{display:grid;place-items:center;flex:none;width:42px;height:42px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font-size:18px}
+.view{max-width:920px;margin:0 auto;padding:18px 16px 35px}
+.welcome{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:8px 2px 20px}
+.eyebrow{color:var(--accent-strong);font-size:10px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
+h1,h2,h3,p{margin-top:0}
+.welcome h1{margin:4px 0 3px;font-family:Georgia,"Times New Roman",serif;font-size:clamp(28px,7vw,40px);font-weight:500;letter-spacing:-1px}
+.welcome p{margin:0;color:var(--muted);font-size:13px}
+.date-pill{flex:none;padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--muted);font-size:11px}
+.search{display:flex;align-items:center;gap:9px;padding:0 13px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 4px 14px rgba(34,45,38,.03)}
+.search span{color:var(--muted);font-size:20px}.search input{width:100%;min-height:48px;border:0;background:transparent;outline:0;font-size:14px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:23px 2px 10px}
+.section-head h2{margin:0;font-family:Georgia,serif;font-size:19px;font-weight:500}
+.section-head small{color:var(--muted);font-size:11px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 5px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:36px;padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);font-size:12px}
+.chip.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--surface));color:var(--accent-strong);font-weight:750}
+.templates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.template-card{min-height:94px;padding:13px;text-align:left;border:1px solid var(--line);border-radius:17px;background:var(--surface);box-shadow:0 4px 14px rgba(34,45,38,.035)}
+.template-card .template-icon{display:block;margin-bottom:8px;color:var(--accent-strong);font-family:Georgia,serif;font-size:20px}
+.template-card strong{display:block;font-size:12px}.template-card small{display:block;margin-top:3px;color:var(--muted);font-size:10px;line-height:1.35}
+.note-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.note-card{position:relative;display:flex;min-width:0;min-height:148px;flex-direction:column;padding:14px 14px 12px 17px;border:1px solid var(--line);border-left:4px solid var(--note-accent,var(--accent));border-radius:17px;background:var(--surface);box-shadow:0 6px 20px rgba(44,55,48,.045);overflow:hidden}
+.note-open{display:block;flex:1;min-width:0;padding:0;border:0;background:transparent;text-align:left}
+.note-open strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Georgia,serif;font-size:16px;font-weight:600}
+.note-meta{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0;color:var(--muted);font-size:10px}
+.note-preview{display:-webkit-box;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical;color:var(--muted);font-size:11px;line-height:1.5}
+.note-actions{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.tag-mini{max-width:72%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--accent-strong);font-size:10px}
+.note-actions button{width:33px;height:30px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:16px}
+.note-actions button.pinned{color:var(--gold)}
+.empty{padding:30px 16px;border:1px dashed var(--line);border-radius:18px;color:var(--muted);text-align:center;font-size:13px;line-height:1.5}
+.fab{position:fixed;right:18px;bottom:calc(var(--nav-h) + 18px + env(safe-area-inset-bottom));z-index:12;display:grid;place-items:center;width:58px;height:58px;border:0;border-radius:20px;background:var(--accent-strong);color:#fff;font-size:27px;box-shadow:0 10px 24px color-mix(in srgb,var(--accent-strong) 32%,transparent)}
+.bottom-nav{position:fixed;right:0;bottom:0;left:0;z-index:11;display:flex;justify-content:space-around;gap:3px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(18px)}
+.bottom-nav button{flex:1;min-width:0;min-height:52px;padding:4px 2px;border:0;border-radius:13px;background:transparent;color:var(--muted);font-size:10px}
+.bottom-nav button span{display:block;margin-bottom:2px;font-size:20px}.bottom-nav button.active{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent-strong);font-weight:750}
+.editor-view{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--bg);padding-top:env(safe-area-inset-top)}
+.editor-top{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line);background:var(--surface)}
+.editor-title{flex:1;min-width:0;height:42px;padding:0 7px;border:0;background:transparent;font-family:Georgia,serif;font-size:18px}
+.editor-tools{display:flex;gap:6px;overflow-x:auto;padding:8px 9px;border-bottom:1px solid var(--line);background:var(--surface);scrollbar-width:none}
+.editor-tools::-webkit-scrollbar{display:none}
+.tool{flex:none;min-width:40px;height:40px;padding:0 9px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:14px}
+.tool-label{align-self:center;flex:none;color:var(--muted);font-size:10px}
+.editor-meta{display:flex;gap:7px;overflow-x:auto;padding:7px 10px;border-bottom:1px solid var(--line);background:var(--surface);scrollbar-width:none}
+.editor-meta select,.editor-meta input{flex:none;min-height:37px;max-width:145px;padding:5px 9px;border:1px solid var(--line);border-radius:11px;background:var(--bg);font-size:11px}
+.editor-scroll{flex:1;min-height:0;overflow:auto;padding:13px 10px 22px;overscroll-behavior:contain}
+.paper{width:100%;max-width:820px;min-height:100%;margin:0 auto;padding:26px 22px 65px;border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:13px;background:var(--paper);box-shadow:var(--shadow);color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.78;overflow-wrap:anywhere;outline:none}
+.paper[data-paper=lined]{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,color-mix(in srgb,var(--accent) 14%,transparent) 32px)}
+.paper[data-paper=grid]{background-image:linear-gradient(color-mix(in srgb,var(--accent) 13%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--accent) 13%,transparent) 1px,transparent 1px);background-size:22px 22px}
+.paper[data-paper=dotted]{background-image:radial-gradient(color-mix(in srgb,var(--accent) 32%,transparent) .8px,transparent .8px);background-size:18px 18px}
+.paper[data-paper=pastel]{background-color:color-mix(in srgb,var(--accent) 12%,var(--paper))}
+.paper h1{margin:0 0 14px;font-size:1.65em;line-height:1.2;color:var(--accent-strong)}
+.paper h2{margin:22px 0 8px;font-size:1.28em;line-height:1.3}
+.paper h3{margin:17px 0 6px;font-size:1.08em}
+.paper p{margin:0 0 .75em}.paper blockquote{margin:12px 0;padding:8px 13px;border-left:3px solid var(--accent);border-radius:0 10px 10px 0;background:color-mix(in srgb,var(--accent) 10%,var(--paper));font-style:italic}
+.paper ul,.paper ol{padding-left:1.5em}.paper li{padding-left:2px}
+.paper pre{overflow:auto;padding:12px;border-radius:10px;background:#222b2e;color:#eef3ed;font-family:ui-monospace,monospace;font-size:.82em;line-height:1.5}
+.paper code{font-family:ui-monospace,monospace;font-size:.9em}
+.paper table{display:block;width:100%;max-width:100%;border-collapse:collapse;overflow-x:auto;font-family:system-ui,sans-serif;font-size:.78em;line-height:1.45}
+.paper th,.paper td{min-width:90px;padding:8px;border:1px solid var(--line);text-align:left;vertical-align:top}
+.paper th{background:color-mix(in srgb,var(--accent) 15%,var(--paper))}
+.paper img{max-width:100%;height:auto;border-radius:10px}
+.paper hr{margin:18px 0;border:0;border-top:1px solid var(--line)}
+.paper [data-checklist] li{list-style:none;margin-left:-1.3em;cursor:pointer}
+.paper:empty:before{content:attr(data-placeholder);color:var(--muted);pointer-events:none}
+.editor-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px calc(7px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:10px}
+.footer-actions{display:flex;gap:6px;overflow-x:auto;padding:6px 9px;border-top:1px solid var(--line);background:var(--surface);scrollbar-width:none}
+.footer-actions button{flex:none;min-height:38px;padding:6px 11px;border:1px solid var(--line);border-radius:11px;background:var(--bg);font-size:11px}
+.settings-card{margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:17px;background:var(--surface)}
+.settings-card h2{font-family:Georgia,serif;font-size:19px;font-weight:500}
+.settings-card p{color:var(--muted);font-size:12px;line-height:1.5}
+.settings-actions{display:flex;flex-wrap:wrap;gap:8px}
+.settings-actions button,.primary-btn{min-height:42px;padding:9px 13px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:12px}
+.primary-btn{border-color:var(--accent-strong);background:var(--accent-strong);color:white;font-weight:700}
+.settings-actions label{display:inline-flex;align-items:center;gap:6px}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 82px + env(safe-area-inset-bottom));z-index:60;max-width:90%;padding:10px 15px;transform:translate(-50%,10px);border-radius:12px;background:var(--ink);color:var(--bg);font-size:12px;opacity:0;pointer-events:none;transition:.2s}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.hidden{display:none!important}
+@media(min-width:720px){.view{padding:26px 26px 48px}.templates{grid-template-columns:repeat(3,minmax(0,1fr))}.note-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.paper{padding:42px 54px 80px}.editor-meta select,.editor-meta input{max-width:185px}}
+@media(max-width:360px){.view{padding-right:12px;padding-left:12px}.paper{padding:22px 16px 55px}.bottom-nav button{font-size:9px}}
+@media print{
+  @page{size:A4 portrait;margin:18mm}
+  body,html,#app{min-height:0!important;padding:0!important;background:#fff!important}
+  .topbar,.bottom-nav,.fab,.editor-top,.editor-tools,.editor-meta,.footer-actions,.editor-footer,.toast{display:none!important}
+  .editor-view{position:static!important;display:block!important;inset:auto!important;padding:0!important;background:#fff!important}
+  .editor-scroll{overflow:visible!important;padding:0!important}
+  .paper{width:auto!important;max-width:none!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;color:#111!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand-mark" aria-hidden="true">✎</div>
+    <div class="brand"><strong>Ruang Tulis</strong><span>Catatan & jurnal pribadi</span></div>
+    <button class="icon-btn" id="themeToggle" aria-label="Ganti tema gelap">☾</button>
+  </header>
+  <main class="view" id="library">
+    <section class="welcome"><div><div class="eyebrow" id="welcomeLabel">RUANG BELAJAR PRIBADI</div><h1 id="pageTitle">Catatan</h1><p id="pageSubtitle">Ide baik layak mendapat ruang yang indah.</p></div><div class="date-pill" id="todayDate"></div></section>
+    <div class="search"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="Cari judul, isi, atau tag…" aria-label="Cari catatan"></div>
+    <section id="folderSection"><div class="section-head"><h2>Ruangmu</h2><button class="icon-btn" id="addFolderBtn" aria-label="Tambah folder">＋</button></div><div class="chips" id="folderChips"></div></section>
+    <section id="templateSection"><div class="section-head"><h2>Mulai dengan arah</h2><small>Template ringkas, siap diisi</small></div><div class="templates" id="templateGrid"></div></section>
+    <section id="noteSection"><div class="section-head"><h2 id="listHeading">Terbaru</h2><small id="noteCount"></small></div><div class="note-grid" id="noteGrid"></div></section>
+    <section id="settingsSection" class="hidden"></section>
+  </main>
+  <button class="fab" id="addNoteBtn" aria-label="Buat catatan baru">＋</button>
+  <nav class="bottom-nav" aria-label="Navigasi utama">
+    <button data-view="notes" class="active"><span>▤</span>Catatan</button>
+    <button data-view="journal"><span>☼</span>Jurnal</button>
+    <button data-view="search"><span>⌕</span>Cari</button>
+    <button data-view="settings"><span>⚙</span>Data</button>
+  </nav>
+</div>
+<section class="editor-view hidden" id="editorView" aria-label="Editor catatan">
+  <header class="editor-top">
+    <button class="icon-btn" id="backBtn" aria-label="Kembali ke daftar">‹</button>
+    <input class="editor-title" id="titleInput" maxlength="160" placeholder="Judul catatan" aria-label="Judul catatan">
+    <button class="icon-btn" id="pinBtn" aria-label="Sematkan catatan">♡</button>
+    <button class="icon-btn" id="deleteBtn" aria-label="Hapus catatan">⌫</button>
+  </header>
+  <div class="editor-tools" role="toolbar" aria-label="Format teks">
+    <button class="tool" data-cmd="undo" aria-label="Urungkan">↶</button><button class="tool" data-cmd="redo" aria-label="Ulangi">↷</button><span class="tool-label">·</span>
+    <button class="tool" data-cmd="bold" aria-label="Tebal"><b>B</b></button><button class="tool" data-cmd="italic" aria-label="Miring"><i>I</i></button><button class="tool" data-cmd="underline" aria-label="Garis bawah"><u>U</u></button><button class="tool" data-cmd="strikeThrough" aria-label="Coret"><s>S</s></button>
+    <select class="tool" id="headingSelect" aria-label="Gaya paragraf"><option value="p">Paragraf</option><option value="h1">Judul 1</option><option value="h2">Judul 2</option><option value="h3">Judul 3</option></select>
+    <button class="tool" data-cmd="justifyLeft" aria-label="Rata kiri">☰</button><button class="tool" data-cmd="justifyCenter" aria-label="Rata tengah">≡</button><button class="tool" data-cmd="justifyRight" aria-label="Rata kanan">☷</button>
+    <button class="tool" data-cmd="insertUnorderedList" aria-label="Daftar berpoin">•≡</button><button class="tool" data-cmd="insertOrderedList" aria-label="Daftar bernomor">1≡</button><button class="tool" data-cmd="checklist" aria-label="Daftar centang">☐</button>
+    <button class="tool" data-cmd="quote" aria-label="Kutipan">❝</button><button class="tool" data-cmd="code" aria-label="Blok kode">&lt;/&gt;</button><button class="tool" data-cmd="divider" aria-label="Pemisah">―</button>
+    <button class="tool" data-cmd="table" aria-label="Sisipkan tabel">▦</button><button class="tool" data-cmd="link" aria-label="Sisipkan tautan">↗</button><button class="tool" data-cmd="image" aria-label="Sisipkan gambar">▧</button>
+    <label class="tool" for="highlightColor" title="Warna sorot">🖍</label><input id="highlightColor" type="color" value="#f6df92" aria-label="Warna sorot" style="width:38px;padding:4px">
+  </div>
+  <div class="editor-meta">
+    <select id="noteFolder" aria-label="Folder catatan"></select>
+    <input id="tagInput" type="text" placeholder="Tag dipisahkan koma" aria-label="Tag catatan">
+    <select id="fontSelect" aria-label="Jenis huruf"><option value="Georgia">Serif lembut</option><option value="system-ui">Sans modern</option><option value="ui-monospace">Monospace</option></select>
+    <select id="paperSelect" aria-label="Template kertas"><option value="blank">Kertas polos</option><option value="lined">Bergaris</option><option value="grid">Kotak-kotak</option><option value="dotted">Titik-titik</option><option value="pastel">Pastel</option></select>
+    <input id="accentSelect" type="color" value="#8ca99a" aria-label="Warna sampul">
+    <button class="tool" id="markdownBtn" aria-label="Ekspor Markdown">MD</button><button class="tool" id="printBtn" aria-label="Cetak atau simpan PDF">PDF</button>
+  </div>
+  <div class="editor-scroll"><article id="paper" class="paper" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" data-placeholder="Mulai menulis di halaman ini…"></article></div>
+  <div class="footer-actions"><button data-cmd="checklist">☐ Daftar cek</button><button data-cmd="quote">❝ Kutipan</button><button data-cmd="divider">― Pemisah</button><button id="backupQuick">⇩ Cadangan</button></div>
+  <footer class="editor-footer"><span id="wordCount">0 kata</span><span id="saveStatus">Siap menulis</span></footer>
+</section>
+<input id="imageInput" type="file" accept="image/*" hidden>
+<input id="importInput" type="file" accept=".json,application/json" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const DB_NAME = 'ruang-tulis-v1', LOCAL_KEY = 'ruang-tulis-v1-data';
+const SAFE_TAGS = new Set(['A','B','BR','BLOCKQUOTE','CODE','DEL','DIV','EM','FONT','H1','H2','H3','HR','I','IMG','LI','OL','P','PRE','S','SPAN','STRIKE','STRONG','TABLE','TBODY','TD','TH','THEAD','TR','U','UL']);
+let db = null, storageMode = 'indexeddb', notes = [], folders = ['Umum'], dark = false, view = 'notes', activeFolder = 'Semua', favoriteOnly = false, searchText = '', activeId = null, saveTimer = null, toastTimer = null, savedRange = null;
+const templates = {
+  blank:{ title:'Catatan baru', icon:'✎', desc:'Halaman bersih untuk semua ide.', body:'<h1>Catatan baru</h1><p><br></p>' },
+  lecture:{ title:'Catatan kuliah', icon:'01', desc:'Gagasan, bukti, dan rangkuman.', body:'<h1>Catatan Kuliah</h1><p><b>Mata pelajaran:</b> &nbsp; <b>Topik:</b> &nbsp; <b>Tanggal:</b></p><hr><h2>Gagasan utama</h2><p></p><h2>Konsep dan bukti</h2><ul><li>Konsep:</li><li>Bukti atau contoh:</li><li>Pertanyaan:</li></ul><h2>Rangkuman dengan kata sendiri</h2><blockquote></blockquote><h2>Langkah belajar berikutnya</h2><p>☐ Tinjau kembali: </p>' },
+  cornell:{ title:'Cornell', icon:'02', desc:'Cue, catatan, sintesis, dan recall.', body:'<h1>Catatan Cornell</h1><p><b>Kelas:</b> &nbsp; <b>Bab:</b> &nbsp; <b>Tanggal:</b></p><hr><table><thead><tr><th>Pertanyaan / cue</th><th>Catatan inti dan bukti</th></tr></thead><tbody><tr><td>Konsep kunci</td><td></td></tr><tr><td>Mengapa?</td><td></td></tr><tr><td>Contoh penerapan</td><td></td></tr><tr><td>Hal yang belum jelas</td><td></td></tr></tbody></table><h2>Sintesis</h2><p>Jelaskan inti materi dalam 2–3 kalimat.</p><h2>Recall</h2><ol><li>Apa gagasan terpenting?</li><li>Bukti apa yang mendukungnya?</li></ol>' },
+  review:{ title:'Tinjauan materi', icon:'03', desc:'Active recall dan jadwal pengulangan.', body:'<h1>Tinjauan Materi</h1><p><b>Topik:</b> &nbsp; <b>Tanggal tinjau:</b></p><hr><h2>Pertanyaan pemantik</h2><ol><li></li><li></li><li></li></ol><h2>Jawaban tanpa melihat sumber</h2><p></p><h2>Konsep yang masih rapuh</h2><ul><li></li></ul><h2>Contoh dan aplikasi</h2><p></p><h2>Jadwal pengulangan</h2><p>Besok · 3 hari · 1 minggu · 2 minggu</p>' },
+  journal:{ title:'Jurnal harian', icon:'04', desc:'Refleksi lembut untuk menutup hari.', body:'<h1>Jurnal Harian</h1><p><b>Tanggal:</b> &nbsp; <b>Energi (1–5):</b></p><hr><h2>Hari ini terasa…</h2><p></p><h2>Hal yang kusyukuri</h2><ul><li></li><li></li><li></li></ul><h2>Yang kupelajari</h2><p></p><h2>Yang ingin kulepaskan</h2><p></p><h2>Niat kecil untuk esok</h2><blockquote></blockquote>' },
+  gratitude:{ title:'Jurnal syukur', icon:'05', desc:'Momen kecil, pikiran, dan rasa.', body:'<h1>Jurnal Syukur</h1><p><b>Tanggal:</b> &nbsp; <b>Tempat:</b></p><hr><h2>Tiga hal yang kusyukuri</h2><ol><li></li><li></li><li></li></ol><h2>Satu momen yang ingin kuingat</h2><p></p><h2>Siapa yang ingin kuapresiasi?</h2><p></p><h2>Bagaimana perasaanku sekarang?</h2><p></p>' }
+};
+const uid = () => 'n-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,9);
+const wordCount = text => (String(text || '').trim().match(/\S+/g) || []).length;
+const escapeHTML = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const noteById = id => notes.find(n => n.id === id);
+function toast(message){ const el=$('#toast'); el.textContent=message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2600); }
+function setStatus(text){ const el=$('#saveStatus'); if(el) el.textContent=text; }
+function safeColor(value, fallback='#8ca99a'){ return /^#[0-9a-f]{6}$/i.test(String(value||'')) ? String(value).toLowerCase() : fallback; }
+function normalizeFolders(value){
+  const clean=Array.isArray(value)?[...new Set(value.map(x=>String(x).trim().slice(0,40)).filter(Boolean))].slice(0,50):[];
+  return ['Umum',...clean.filter(x=>x!=='Umum')];
+}
+function cleanHTML(html){
+  const parsed=new DOMParser().parseFromString('<!doctype html><body><div id="root">'+String(html||'')+'</div>','text/html'), root=parsed.querySelector('#root');
+  if(!root) return '';
+  const walk=node=>[...node.childNodes].forEach(child=>{
+    if(child.nodeType===3) return;
+    if(child.nodeType!==1){child.remove();return;}
+    const tag=child.tagName;
+    if(['SCRIPT','STYLE','IFRAME','OBJECT','SVG','VIDEO','AUDIO'].includes(tag)){child.remove();return;}
+    if(!SAFE_TAGS.has(tag)){walk(child);child.replaceWith(...child.childNodes);return;}
+    if(tag==='IMG'){
+      const src=child.getAttribute('src')||'';
+      if(!/^data:image\/(?:png|jpeg|gif|webp);base64,/i.test(src)){child.remove();return;}
+      const alt=(child.getAttribute('alt')||'').slice(0,180);
+      [...child.attributes].forEach(a=>child.removeAttribute(a.name)); child.setAttribute('src',src); child.setAttribute('alt',alt); return;
+    }
+    if(tag==='A'){
+      const href=child.getAttribute('href')||'';
+      [...child.attributes].forEach(a=>child.removeAttribute(a.name));
+      if(/^(https?:|mailto:)/i.test(href)){child.setAttribute('href',href);child.setAttribute('target','_blank');child.setAttribute('rel','noopener noreferrer');}
+      walk(child); if(!child.hasAttribute('href')) child.replaceWith(...child.childNodes); return;
+    }
+    const style=child.getAttribute('style')||'', checklist=tag==='UL'&&child.hasAttribute('data-checklist');
+    [...child.attributes].forEach(a=>child.removeAttribute(a.name));
+    if(checklist) child.setAttribute('data-checklist','1');
+    const color=style.match(/(?:^|;)\s*color\s*:\s*(#[0-9a-f]{3,8}|[a-z]{3,20})/i);
+    const bg=style.match(/(?:^|;)\s*background-color\s*:\s*(#[0-9a-f]{3,8}|[a-z]{3,20})/i);
+    if(color) child.style.color=color[1]; if(bg) child.style.backgroundColor=bg[1];
+    walk(child);
+  });
+  walk(root); return root.innerHTML;
+}
+function normalizeNote(raw){
+  const type=raw.type==='journal'?'journal':'note';
+  return { id:String(raw.id||uid()).slice(0,80), title:String(raw.title||'').slice(0,160), type, folder:folders.includes(raw.folder)?raw.folder:'Umum',
+    tags:Array.isArray(raw.tags)?[...new Set(raw.tags.map(x=>String(x).trim().slice(0,32)).filter(Boolean))].slice(0,12):[],
+    body:cleanHTML(String(raw.body||'').slice(0,4000000)), pinned:!!raw.pinned, accent:safeColor(raw.accent),
+    paper:['blank','lined','grid','dotted','pastel'].includes(raw.paper)?raw.paper:'blank',
+    font:['Georgia','system-ui','ui-monospace'].includes(raw.font)?raw.font:'Georgia',
+    createdAt:Number(raw.createdAt)||Date.now(), updatedAt:Number(raw.updatedAt)||Date.now(), lastOpened:Number(raw.lastOpened)||0 };
+}
+function dbOpen(){
+  return new Promise((resolve,reject)=>{
+    if(!window.indexedDB){reject(new Error('IndexedDB tidak didukung.'));return;}
+    const req=indexedDB.open(DB_NAME,1);
+    req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('notes'))d.createObjectStore('notes',{keyPath:'id'});if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'id'});};
+    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Database tidak bisa dibuka.'));req.onblocked=()=>reject(new Error('Database sedang dipakai tab lain.'));
+  });
+}
+function dbGetAll(storeName){
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(storeName,'readonly'), req=tx.objectStore(storeName).getAll();
+    req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error||new Error('Data tidak bisa dibaca.'));
+  });
+}
+function dbGet(storeName,id){
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(storeName,'readonly'), req=tx.objectStore(storeName).get(id);
+    req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error||new Error('Pengaturan tidak bisa dibaca.'));
+  });
+}
+function dbPut(storeName,value){
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(storeName,'readwrite');tx.objectStore(storeName).put(value);
+    tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error||new Error('Perubahan tidak tersimpan.'));tx.onabort=()=>reject(tx.error||new Error('Penyimpanan dibatalkan.'));
+  });
+}
+function dbDelete(storeName,id){
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(storeName,'readwrite');tx.objectStore(storeName).delete(id);
+    tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error||new Error('Catatan tidak bisa dihapus.'));
+  });
+}
+function readLocal(){
+  const saved=localStorage.getItem(LOCAL_KEY);if(!saved)return {notes:[],folders:['Umum'],dark:false};
+  const data=JSON.parse(saved);return {notes:Array.isArray(data.notes)?data.notes:[],folders:Array.isArray(data.folders)?data.folders:['Umum'],dark:!!data.dark};
+}
+function writeLocal(){
+  try{localStorage.setItem(LOCAL_KEY,JSON.stringify({notes,folders,dark}));return true;}
+  catch(error){setStatus('Penyimpanan penuh — ekspor cadangan');toast('Penyimpanan lokal penuh. Ekspor cadangan sebelum melanjutkan.');return false;}
+}
+async function persistNote(note){
+  const clean=normalizeNote(note), index=notes.findIndex(n=>n.id===clean.id);
+  if(index<0)notes.unshift(clean);else notes[index]=clean;
+  if(storageMode==='indexeddb') await dbPut('notes',clean); else if(!writeLocal()) throw new Error('Ruang penyimpanan browser penuh.');
+}
+async function persistMeta(){
+  const meta={id:'app',folders,dark};
+  if(storageMode==='indexeddb') await dbPut('meta',meta); else if(!writeLocal()) throw new Error('Pengaturan tidak tersimpan karena penyimpanan penuh.');
+}
+async function loadData(){
+  try{
+    db=await dbOpen();storageMode='indexeddb';
+    const [stored,meta]=await Promise.all([dbGetAll('notes'),dbGet('meta','app')]);
+    folders=normalizeFolders(meta?.folders);
+    dark=!!(meta&&meta.dark);notes=stored.map(normalizeNote);
+  }catch(error){
+    db=null;storageMode='localstorage';
+    try{const local=readLocal();folders=normalizeFolders(local.folders);dark=local.dark;notes=local.notes.map(normalizeNote);setStatus('Mode simpan lokal');}
+    catch(readError){notes=[];folders=['Umum'];dark=false;setStatus('Penyimpanan gagal dibaca');toast('Data lokal gagal dibaca: '+readError.message);}
+  }
+  document.documentElement.dataset.theme=dark?'dark':'light';
+  $('#themeToggle').textContent=dark?'☼':'☾';
+  renderLibrary();
+}
+function noteTemplates(type){
+  return Object.entries(templates).filter(([key])=>type==='journal'?['journal','gratitude','blank'].includes(key):key!=='journal'&&key!=='gratitude');
+}
+function renderLibrary(){
+  $('#editorView').classList.add('hidden');$('#library').classList.remove('hidden');
+  const isJournal=view==='journal', isSettings=view==='settings';
+  $('#welcomeLabel').textContent=isSettings?'PREFERENSI & DATA':isJournal?'RUANG REFLEKSI':'RUANG BELAJAR PRIBADI';
+  $('#pageTitle').textContent=isSettings?'Pengaturan':isJournal?'Jurnal':'Catatan';
+  $('#pageSubtitle').textContent=isSettings?'Data tersimpan di perangkatmu.':isJournal?'Ruang tenang untuk menulis tentang harimu.':'Ide baik layak mendapat ruang yang indah.';
+  $('#todayDate').textContent=new Intl.DateTimeFormat('id-ID',{weekday:'short',day:'numeric',month:'short'}).format(new Date());
+  $('#searchInput').value=searchText;
+  $('#searchInput').parentElement.classList.toggle('hidden',isSettings);
+  $('#folderSection').classList.toggle('hidden',isSettings);
+  $('#templateSection').classList.toggle('hidden',isSettings);
+  $('#noteSection').classList.toggle('hidden',isSettings);
+  $('#addNoteBtn').classList.toggle('hidden',isSettings);
+  $('#settingsSection').classList.toggle('hidden',!isSettings);
+  $('#settingsSection').innerHTML=isSettings?settingsHTML():'';
+  if(isSettings){$$('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.view==='settings'));return;}
+  renderFolders();
+  renderTemplates();
+  const visible=notes.filter(n=>(view==='journal'?n.type==='journal':n.type==='note')&&(!favoriteOnly||n.pinned)&&(activeFolder==='Semua'||n.folder===activeFolder)&&(!searchText||`${n.title} ${n.body.replace(/<[^>]+>/g,' ')} ${n.tags.join(' ')}`.toLowerCase().includes(searchText.toLowerCase())));
+  visible.sort((a,b)=>(Number(b.pinned)-Number(a.pinned))||b.updatedAt-a.updatedAt);
+  $('#listHeading').textContent=searchText?'Hasil pencarian':favoriteOnly?'Favorit':activeFolder==='Semua'?'Terbaru':activeFolder;
+  $('#noteCount').textContent=`${visible.length} ${visible.length===1?'catatan':'catatan'}`;
+  $('#noteGrid').innerHTML=visible.length?visible.map(noteCardHTML).join(''):'<div class="empty">Belum ada tulisan di sini.<br>Pilih template atau tekan + untuk mulai.</div>';
+  $$('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+}
+function renderFolders(){
+  const used=['Semua',...folders.filter(f=>f!=='Umum')];
+  $('#folderChips').innerHTML=`<button class="chip ${!favoriteOnly&&activeFolder==='Semua'?'active':''}" data-filter="all">Semua</button><button class="chip ${favoriteOnly?'active':''}" data-filter="favorites">★ Favorit</button>`+used.slice(1).map(f=>`<button class="chip ${!favoriteOnly&&activeFolder===f?'active':''}" data-folder="${escapeHTML(f)}">${escapeHTML(f)}</button>`).join('');
+  $$('#folderChips .chip').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.filter==='favorites'){favoriteOnly=true;activeFolder='Semua';}else if(b.dataset.folder){favoriteOnly=false;activeFolder=b.dataset.folder;}else{favoriteOnly=false;activeFolder='Semua';}renderLibrary();}));
+}
+function renderTemplates(){
+  const group=noteTemplates(view==='journal'?'journal':'note');
+  $('#templateGrid').innerHTML=group.map(([key,t])=>`<button class="template-card" data-template="${key}"><span class="template-icon">${t.icon}</span><strong>${t.title}</strong><small>${t.desc}</small></button>`).join('');
+  $$('#templateGrid [data-template]').forEach(b=>b.addEventListener('click',()=>createNote(b.dataset.template,view==='journal'?'journal':'note')));
+}
+function noteCardHTML(n){
+  const text=new DOMParser().parseFromString(n.body,'text/html').body.textContent||'';
+  const tags=n.tags.slice(0,2).map(t=>'#'+escapeHTML(t)).join(' ');
+  const date=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short'}).format(new Date(n.updatedAt));
+  return `<article class="note-card" style="--note-accent:${safeColor(n.accent)}"><button class="note-open" data-open="${escapeHTML(n.id)}"><strong>${escapeHTML(n.title||'Tanpa judul')}</strong><span class="note-meta">${escapeHTML(n.folder)} · ${date} · ${wordCount(text)} kata</span><span class="note-preview">${escapeHTML(text.slice(0,140)||'Halaman masih kosong')}</span></button><div class="note-actions"><span class="tag-mini">${tags}</span><button class="${n.pinned?'pinned':''}" data-pin="${escapeHTML(n.id)}" aria-label="${n.pinned?'Lepas favorit':'Jadikan favorit'}">${n.pinned?'★':'☆'}</button></div></article>`;
+}
+function settingsHTML(){
+  return `<div class="settings-card"><h2>Tampilan</h2><p>Pilih suasana yang paling nyaman untuk menulis.</p><div class="settings-actions"><button id="settingsTheme">${dark?'☼ Gunakan tema terang':'☾ Gunakan tema gelap'}</button></div></div>
+  <div class="settings-card"><h2>Cadangan dan ekspor</h2><p>Cadangan JSON menyimpan semua catatan dan pengaturan di perangkat. Simpan file cadangan di tempat aman; data tidak dikirim ke server.</p><div class="settings-actions"><button class="primary-btn" id="exportJson">⇩ Ekspor semua catatan</button><button id="importJson">⇧ Impor cadangan</button></div></div>
+  <div class="settings-card"><h2>Penyimpanan pribadi</h2><p>Mode aktif: <b>${storageMode==='indexeddb'?'IndexedDB lokal':'localStorage lokal'}</b>.${storageMode==='localstorage'?' Ruang penyimpanan mungkin lebih terbatas.':''} Aplikasi dapat dibuka offline setelah halaman pernah dimuat saat online.</p><p>Untuk PDF, buka catatan lalu pilih PDF dan simpan melalui dialog cetak browser. DOCX tidak disertakan agar aplikasi tetap ringan.</p></div>`;
+}
+function refreshCardList(){if(!$('#library').classList.contains('hidden'))renderLibrary();}
+async function createNote(templateKey,type){
+  const t=templates[templateKey]||templates.blank, now=Date.now();
+  const folder=activeFolder==='Semua'||favoriteOnly?'Umum':activeFolder;favoriteOnly=false;
+  const note=normalizeNote({id:uid(),title:templateKey==='blank'?'':t.title,type:type||'note',folder,tags:[],body:t.body,pinned:false,accent:'#8ca99a',paper:'blank',font:'Georgia',createdAt:now,updatedAt:now});
+  notes.unshift(note);
+  try{await persistNote(note);openEditor(note.id);}
+  catch(error){notes=notes.filter(n=>n.id!==note.id);toast('Catatan gagal dibuat: '+error.message);}
+}
+function openEditor(id){
+  const note=noteById(id);if(!note)return;
+  activeId=id;note.lastOpened=Date.now();note.updatedAt=Date.now();
+  $('#library').classList.add('hidden');$('#editorView').classList.remove('hidden');
+  $('#titleInput').value=note.title;$('#paper').innerHTML=note.body||'';$('#paper').dataset.paper=note.paper;$('#paper').style.fontFamily=note.font;
+  $('#accentSelect').value=safeColor(note.accent);$('#paper').style.setProperty('--accent',safeColor(note.accent));
+  $('#paperSelect').value=note.paper;$('#fontSelect').value=note.font;
+  $('#pinBtn').textContent=note.pinned?'★':'♡';$('#pinBtn').classList.toggle('pinned',note.pinned);
+  renderFolderSelect(note.folder);$('#tagInput').value=note.tags.join(', ');
+  updateWordCount();setStatus(storageMode==='indexeddb'?'Tersimpan di perangkat':'Tersimpan lokal');
+  persistNote(note).catch(error=>{setStatus('Gagal menyimpan');toast('Gagal menyimpan catatan: '+error.message);});
+  setTimeout(()=>$('#paper').focus(),80);
+}
+function renderFolderSelect(selected){
+  $('#noteFolder').innerHTML=folders.map(f=>`<option value="${escapeHTML(f)}" ${f===selected?'selected':''}>${escapeHTML(f)}</option>`).join('');
+}
+function updateWordCount(){const text=$('#paper').innerText||'';$('#wordCount').textContent=`${wordCount(text)} kata`;}
+function captureSelection(){const s=getSelection();if(s&&s.rangeCount&&$('#paper').contains(s.anchorNode))savedRange=s.getRangeAt(0).cloneRange();}
+function restoreSelection(){
+  const ed=$('#paper'),s=getSelection();ed.focus();
+  if(savedRange&&ed.contains(savedRange.startContainer)){s.removeAllRanges();s.addRange(savedRange);}
+}
+function insertHTML(html){
+  restoreSelection();const s=getSelection();
+  if(s&&s.rangeCount&&$('#paper').contains(s.anchorNode)){document.execCommand('insertHTML',false,cleanHTML(html));}
+  else document.execCommand('insertHTML',false,cleanHTML(html));
+  captureSelection();editorChanged();
+}
+function runCommand(command){
+  const ed=$('#paper');restoreSelection();
+  if(command==='checklist'){insertHTML('<ul data-checklist="1"><li>☐ </li></ul><p><br></p>');return;}
+  if(command==='quote'){insertHTML('<blockquote>Tulis kutipan atau gagasan penting…</blockquote><p><br></p>');return;}
+  if(command==='divider'){insertHTML('<hr><p><br></p>');return;}
+  if(command==='code'){const text=getSelection()?.toString()||'';insertHTML('<pre><code>'+escapeHTML(text||'Tulis kode di sini')+'</code></pre><p><br></p>');return;}
+  if(command==='table'){
+    const rows=Math.min(12,Math.max(1,parseInt(prompt('Jumlah baris data','3')||'3',10))),cols=Math.min(8,Math.max(1,parseInt(prompt('Jumlah kolom','3')||'3',10)));
+    const head=Array.from({length:cols},(_,i)=>`<th>Kolom ${i+1}</th>`).join(''),body=Array.from({length:rows},()=>`<tr>${Array.from({length:cols},()=>'<td><br></td>').join('')}</tr>`).join('');
+    insertHTML(`<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table><p><br></p>`);return;
+  }
+  if(command==='link'){
+    const raw=prompt('Masukkan alamat tautan (https://…)');if(!raw)return;
+    let url;try{url=new URL(raw);}catch(e){toast('Alamat tautan tidak valid.');return;}
+    if(!['http:','https:','mailto:'].includes(url.protocol)){toast('Tautan hanya mendukung http, https, atau email.');return;}
+    const selected=getSelection()?.toString()||url.hostname||raw;insertHTML(`<a href="${escapeHTML(url.href)}">${escapeHTML(selected)}</a>`);return;
+  }
+  if(command==='image'){$('#imageInput').click();return;}
+  if(command.startsWith('format:')){document.execCommand('formatBlock',false,'<'+command.slice(7)+'>');}
+  else document.execCommand(command,false,null);
+  captureSelection();editorChanged();
+}
+function editorChanged(){
+  const note=noteById(activeId);if(!note)return;
+  note.title=$('#titleInput').value.trim().slice(0,160);note.body=$('#paper').innerHTML;note.folder=$('#noteFolder').value||'Umum';
+  note.tags=[...new Set($('#tagInput').value.split(',').map(s=>s.trim().replace(/^#/,'').slice(0,32)).filter(Boolean))].slice(0,12);
+  note.paper=$('#paperSelect').value;note.font=$('#fontSelect').value;note.accent=safeColor($('#accentSelect').value);note.updatedAt=Date.now();
+  updateWordCount();setStatus('Menyimpan…');clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveCurrent(),450);
+}
+async function saveCurrent(){
+  clearTimeout(saveTimer);saveTimer=null;
+  const note=noteById(activeId);if(!note)return;
+  note.body=$('#paper').innerHTML;
+  try{await persistNote(note);setStatus('Tersimpan · '+new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit'}).format(new Date()));}
+  catch(error){setStatus('Gagal menyimpan');toast('Perubahan tidak tersimpan: '+error.message);}
+}
+function closeEditor(){
+  if(saveTimer) saveCurrent();
+  activeId=null;$('#editorView').classList.add('hidden');$('#library').classList.remove('hidden');renderLibrary();
+}
+async function deleteCurrent(){
+  const note=noteById(activeId);if(!note)return;
+  if(!confirm(`Hapus “${note.title||'Tanpa judul'}” secara permanen?`))return;
+  try{if(storageMode==='indexeddb')await dbDelete('notes',note.id);notes=notes.filter(n=>n.id!==note.id);closeEditor();toast('Catatan dihapus.');}
+  catch(error){toast('Catatan gagal dihapus: '+error.message);}
+}
+async function togglePinned(id){
+  const note=noteById(id);if(!note)return;note.pinned=!note.pinned;note.updatedAt=Date.now();
+  try{await persistNote(note);if(activeId===id){$('#pinBtn').textContent=note.pinned?'★':'♡';}refreshCardList();}
+  catch(error){toast('Status favorit gagal disimpan: '+error.message);}
+}
+async function createFolder(){
+  const name=prompt('Nama folder atau mata pelajaran');if(!name)return;
+  const clean=name.trim().slice(0,40);if(!clean)return;
+  if(folders.some(f=>f.toLowerCase()===clean.toLowerCase())){toast('Folder itu sudah ada.');return;}
+  if(folders.length>=60){toast('Batas 60 folder tercapai.');return;}
+  folders.push(clean);activeFolder=clean;
+  try{await persistMeta();renderLibrary();toast('Folder dibuat.');}
+  catch(error){folders=folders.filter(f=>f!==clean);toast('Folder gagal disimpan: '+error.message);}
+}
+function changeView(next){
+  if(activeId)closeEditor();
+  view=next==='journal'?'journal':next==='settings'?'settings':'notes';
+  if(next==='search'){view='notes';renderLibrary();$('#searchInput').focus();return;}
+  activeFolder='Semua';favoriteOnly=false;renderLibrary();
+}
+function downloadFile(name,content,type){
+  try{const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);return true;}
+  catch(error){toast('Unduhan gagal: '+error.message);return false;}
+}
+function htmlToMarkdown(html){
+  const root=document.createElement('div');root.innerHTML=cleanHTML(html);
+  const convert=node=>{
+    if(node.nodeType===3)return node.nodeValue;
+    if(node.nodeType!==1)return '';
+    const inner=[...node.childNodes].map(convert).join(''),tag=node.tagName;
+    if(tag==='H1')return '# '+inner+'\n\n';if(tag==='H2')return '## '+inner+'\n\n';if(tag==='H3')return '### '+inner+'\n\n';
+    if(tag==='B'||tag==='STRONG')return '**'+inner+'**';if(tag==='I'||tag==='EM')return '*'+inner+'*';if(tag==='U')return '<u>'+inner+'</u>';if(tag==='S'||tag==='DEL'||tag==='STRIKE')return '~~'+inner+'~~';
+    if(tag==='A')return '['+inner+']('+node.getAttribute('href')+')';if(tag==='BR')return '\n';if(tag==='HR')return '\n---\n\n';
+    if(tag==='BLOCKQUOTE')return inner.split('\n').filter(Boolean).map(s=>'> '+s).join('\n')+'\n\n';
+    if(tag==='PRE')return '```\n'+node.textContent+'\n```\n\n';
+    if(tag==='LI')return (node.parentElement?.tagName==='OL'?'1. ':'- ')+inner.trim()+'\n';
+    if(tag==='P'||tag==='DIV'||tag==='TR')return inner+'\n';
+    if(tag==='IMG')return `![${node.alt||'gambar'}](${node.src})`;
+    return inner;
+  };
+  return [...root.childNodes].map(convert).join('').replace(/\n{3,}/g,'\n\n').trim()+'\n';
+}
+function exportMarkdown(){
+  const note=noteById(activeId);if(!note)return;
+  const md=`# ${note.title||'Tanpa judul'}\n\nFolder: ${note.folder}\nTags: ${note.tags.join(', ')}\n\n${htmlToMarkdown($('#paper').innerHTML)}`;
+  if(downloadFile((note.title||'catatan').replace(/[^\p{L}\p{N}-]+/gu,'-').slice(0,60)+'.md',md,'text/markdown;charset=utf-8'))toast('Markdown diunduh.');
+}
+async function exportBackup(){
+  try{
+    if(activeId)await saveCurrent();
+    const data={app:'ruang-tulis',version:1,exportedAt:new Date().toISOString(),folders,dark,notes};
+    if(downloadFile('ruang-tulis-cadangan-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(data,null,2),'application/json'))toast('Cadangan JSON diunduh.');
+  }catch(error){toast('Cadangan gagal dibuat: '+error.message);}
+}
+async function importBackup(file){
+  if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    if(data.app!=='ruang-tulis'||!Array.isArray(data.notes))throw new Error('Format cadangan tidak dikenali.');
+    if(!confirm(`Ganti ${notes.length} catatan di perangkat ini dengan ${data.notes.length} catatan dari cadangan?`))return;
+    folders=normalizeFolders(data.folders);
+    dark=!!data.dark;notes=data.notes.map(normalizeNote);
+    if(storageMode==='indexeddb'){
+      const tx=db.transaction('notes','readwrite');tx.objectStore('notes').clear();notes.forEach(n=>tx.objectStore('notes').put(n));
+      await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Impor gagal disimpan.'));});
+      await persistMeta();
+    }else{if(!writeLocal())throw new Error('Penyimpanan lokal penuh.');}
+    document.documentElement.dataset.theme=dark?'dark':'light';renderLibrary();toast('Cadangan berhasil dipulihkan.');
+  }catch(error){toast('Impor gagal: '+error.message);}
+  finally{$('#importInput').value='';}
+}
+function printNote(){
+  const note=noteById(activeId);if(!note)return;
+  const size={blank:'A4',lined:'A4',grid:'A4',dotted:'A4',pastel:'A4'}[note.paper]||'A4';
+  document.title=(note.title||'Catatan')+' — Ruang Tulis';
+  const style=document.createElement('style');style.id='print-page-size';style.textContent=`@media print{@page{size:${size} portrait;margin:18mm}}`;document.head.appendChild(style);
+  window.print();setTimeout(()=>{style.remove();document.title='Ruang Tulis — Catatan & Jurnal';},1000);
+}
+function insertImage(file){
+  if(!file)return;
+  if(!file.type.startsWith('image/')){toast('Pilih file gambar.');return;}
+  if(file.size>5*1024*1024){toast('Gambar maksimal 5 MB agar catatan tetap ringan.');return;}
+  const reader=new FileReader();reader.onerror=()=>toast('Gambar gagal dibaca.');
+  reader.onload=()=>insertHTML(`<p><img src="${reader.result}" alt="${escapeHTML(file.name)}"></p>`);
+  reader.readAsDataURL(file);
+}
+function toggleTheme(){
+  dark=!dark;document.documentElement.dataset.theme=dark?'dark':'light';$('#themeToggle').textContent=dark?'☼':'☾';
+  persistMeta().then(()=>{if(view==='settings')renderLibrary();}).catch(error=>toast('Tema gagal disimpan: '+error.message));
+}
+function attachEvents(){
+  $('#themeToggle').addEventListener('click',toggleTheme);
+  $('#addNoteBtn').addEventListener('click',()=>createNote('blank',view==='journal'?'journal':'note'));
+  $('#addFolderBtn').addEventListener('click',createFolder);
+  $('#searchInput').addEventListener('input',e=>{searchText=e.target.value;const pos=e.target.selectionStart;renderLibrary();$('#searchInput').focus();$('#searchInput').setSelectionRange(pos,pos);});
+  $('#backBtn').addEventListener('click',closeEditor);$('#deleteBtn').addEventListener('click',deleteCurrent);
+  $('#pinBtn').addEventListener('click',()=>togglePinned(activeId));
+  $('#titleInput').addEventListener('input',editorChanged);$('#tagInput').addEventListener('input',editorChanged);
+  $('#noteFolder').addEventListener('change',editorChanged);
+  $('#paperSelect').addEventListener('change',()=>{$('#paper').dataset.paper=$('#paperSelect').value;editorChanged();});
+  $('#fontSelect').addEventListener('change',()=>{$('#paper').style.fontFamily=$('#fontSelect').value;editorChanged();});
+  $('#accentSelect').addEventListener('input',()=>{$('#paper').style.setProperty('--accent',$('#accentSelect').value);const n=noteById(activeId);if(n)n.accent=$('#accentSelect').value;editorChanged();});
+  $$('.editor-tools [data-cmd],.footer-actions [data-cmd]').forEach(b=>{b.addEventListener('pointerdown',e=>e.preventDefault());b.addEventListener('click',()=>runCommand(b.dataset.cmd));});
+  $('#headingSelect').addEventListener('pointerdown',captureSelection);$('#headingSelect').addEventListener('change',()=>runCommand('format:'+$('#headingSelect').value));
+  $('#highlightColor').addEventListener('pointerdown',captureSelection);$('#highlightColor').addEventListener('input',e=>{restoreSelection();document.execCommand('styleWithCSS',false,true);document.execCommand('hiliteColor',false,e.target.value);editorChanged();});
+  $('#imageInput').addEventListener('change',e=>{insertImage(e.target.files[0]);e.target.value='';});
+  $('#paper').addEventListener('input',editorChanged);$('#paper').addEventListener('keyup',captureSelection);$('#paper').addEventListener('mouseup',captureSelection);
+  $('#paper').addEventListener('paste',e=>{
+    e.preventDefault();const cd=e.clipboardData,html=cd.getData('text/html'),text=cd.getData('text/plain');
+    if(html)insertHTML(cleanHTML(html));else document.execCommand('insertText',false,text);
+  });
+  $('#paper').addEventListener('click',e=>{
+    const li=e.target.closest('li'),list=li&&li.parentElement;
+    if(list&&list.hasAttribute('data-checklist')){const text=li.textContent;li.textContent=text.includes('☑')?text.replace('☑','☐'):text.replace('☐','☑');editorChanged();}
+  });
+  $$('.bottom-nav [data-view]').forEach(b=>b.addEventListener('click',()=>changeView(b.dataset.view)));
+  $('#noteGrid').addEventListener('click',e=>{
+    const open=e.target.closest('[data-open]'),pin=e.target.closest('[data-pin]');
+    if(open)openEditor(open.dataset.open);
+    if(pin){e.stopPropagation();togglePinned(pin.dataset.pin);}
+  });
+  $('#markdownBtn').addEventListener('click',exportMarkdown);$('#printBtn').addEventListener('click',printNote);$('#backupQuick').addEventListener('click',exportBackup);
+  $('#importInput').addEventListener('change',e=>importBackup(e.target.files[0]));
+  $('#library').addEventListener('click',e=>{
+    if(e.target.id==='exportJson')exportBackup();
+    if(e.target.id==='importJson')$('#importInput').click();
+    if(e.target.id==='settingsTheme')toggleTheme();
+  });
+  window.addEventListener('beforeunload',()=>{if(saveTimer)saveCurrent();});
+}
+async function start(){
+  attachEvents();await loadData();
+  if('serviceWorker'in navigator && location.protocol!=='file:'){
+    navigator.serviceWorker.register('./sw.js').then(()=>{}).catch(error=>{console.warn('Offline cache unavailable:',error);});
+  }
+}
+start().catch(error=>{console.error(error);toast('Aplikasi gagal dimulai: '+error.message);});
+</script>
+</body>
+</html>

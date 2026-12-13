@@ -1,0 +1,19 @@
+{
+  "name": "Ruang Tulis — Catatan & Jurnal",
+  "short_name": "Ruang Tulis",
+  "description": "Buku catatan dan jurnal belajar pribadi.",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f3ed",
+  "theme_color": "#f6f3ed",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

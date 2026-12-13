@@ -292,6 +292,13 @@ label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
 .study-kicker{font-size:10px;font-weight:800;letter-spacing:1.5px;color:var(--cyan);text-transform:uppercase}
 .study-home-head h2{margin:3px 0 2px;font-size:28px}
 .study-home-head p{margin:0;color:var(--mute);font-size:12px}
+.study-journal-entry{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid color-mix(in srgb,var(--cyan) 35%,var(--line));border-radius:16px;background:linear-gradient(120deg,color-mix(in srgb,var(--cyan) 13%,var(--panel)),var(--panel));color:var(--ink);text-decoration:none;box-shadow:0 5px 16px rgba(15,24,44,.05)}
+.study-journal-entry>span:first-child{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:13px;background:var(--cyan);color:var(--bg);font-size:22px}
+.study-journal-entry>span:nth-child(2){flex:1;min-width:0}
+.study-journal-entry b,.study-journal-entry small{display:block}
+.study-journal-entry b{font-size:13px}
+.study-journal-entry small{margin-top:3px;color:var(--mute);font-size:11px;line-height:1.4}
+.study-journal-entry>i{color:var(--cyan);font-size:20px;font-style:normal}
 .study-add{flex:none;width:50px;height:50px;border:0;border-radius:17px;background:linear-gradient(145deg,var(--accent),#ff8b76);color:#fff;font-size:28px;box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 28%,transparent)}
 .study-search-wrap{display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--line);border-radius:15px;background:var(--panel)}
 .study-search-wrap input{min-height:46px;padding:9px 0;border:0;background:transparent;box-shadow:none}
@@ -5108,6 +5115,7 @@ function renderStudy(){
   const templates = [['summary','▤','Ringkasan eksekutif'],['cornell','▥','Catatan Cornell'],['table','▦','Matriks perbandingan'],['diagram','◈','Peta konsep'],['flashcards','▣','Active recall'],['reading','⌕','Catatan bacaan'],['essay','¶','Esai argumentatif'],['experiment','⌬','Laporan eksperimen'],['quiz','?','Bank soal'],['journal','◷','Jurnal refleksi'],['meeting','▧','Notulen rapat'],['idea','◇','Ringkasan ide'],['project','▤','Project charter']];
   page.innerHTML = `<div class="study-app study-home">
     <header class="study-home-head"><div><div class="study-kicker">RUANG BELAJAR PRIBADI</div><h2 class="cond">Catatan</h2><p>${S.study.notes.length} catatan tersimpan untukmu</p></div><div class="study-home-actions"><button class="study-select-toggle" onclick="studyToggleSelection()">${studySelectMode ? 'Batal pilih' : '☑ Pilih'}</button><button class="study-add" onclick="studyNew('blank')" aria-label="Buat catatan baru">＋</button></div></header>
+    <a class="study-journal-entry" href="./notes/"><span aria-hidden="true">✎</span><span><b>Ruang Tulis & Jurnal</b><small>Template indah, halaman kertas, dan ruang menulis pribadi</small></span><i aria-hidden="true">›</i></a>
     <div class="study-search-wrap"><span aria-hidden="true">⌕</span><input value="${esc(studyQuery)}" placeholder="Cari catatan atau materi…" oninput="studyQueryChanged(this.value)" aria-label="Cari catatan"><button onclick="studyAddFolder()" aria-label="Tambah folder">＋</button></div>
     <div class="study-folders"><button class="study-folder ${studyFolder === 'Semua' ? 'on' : ''}" data-folder="Semua" onclick="studySetFolder('Semua')">Semua</button>${S.study.folders.map((f,i) => `<button class="study-folder ${studyFolder === f ? 'on' : ''}" data-folder-index="${i}" onclick="studySetFolderIndex(${i})">${esc(f)}</button>`).join('')}<button class="study-folder" onclick="studyAddFolder()">＋ Folder</button></div>
     ${studySelectMode ? `<div class="study-selection-bar"><span class="study-selected-count">${studySelected.size} dipilih</span><button class="btn warn" onclick="studyDeleteSelected()" ${studySelected.size ? '' : 'disabled'}>Hapus yang dipilih</button></div>` : ''}

@@ -4485,9 +4485,9 @@ function pickFile(accept, multiple, handler){
 }
 
 /* ================= menu ================= */
-const MENU = [['inbox', '📥', 'Inbox'], ['boss', '👾', 'Boss'], ['stats', '📊', 'Statistik'], ['shop', '🛒', 'Toko'], ['ach', '🏆', 'Prestasi'], ['music', '🎵', 'Musik'], ['ai', '🤖', 'Pelatih AI'], ['journal', '📓', 'Jurnal'], ['gallery', '📷', 'Galeri'], ['look', '🌄', 'Tampilan'], ['focus', '⏱️', 'Fokus'], ['share', '📤', 'Bagikan'], ['set', '⚙️', 'Atur'], ['help', '❓', 'Bantuan']];
+const MENU = [['inbox', '📥', 'Inbox'], ['boss', '👾', 'Boss'], ['stats', '📊', 'Statistik'], ['shop', '🛒', 'Toko'], ['ach', '🏆', 'Prestasi'], ['music', '🎵', 'Musik'], ['ai', '🤖', 'Pelatih AI'], ['journal', '📓', 'Jurnal'], ['studyapp', '✍️', 'Ruang Tulis'], ['gallery', '📷', 'Galeri'], ['look', '🌄', 'Tampilan'], ['focus', '⏱️', 'Fokus'], ['share', '📤', 'Bagikan'], ['set', '⚙️', 'Atur'], ['help', '❓', 'Bantuan']];
 let lastMenuSub = null;
-function tileGo(k){ if (k === 'focus') focusStart(''); else if (k === 'share') shareCard(); else showTab('menu', k); }
+function tileGo(k){ if (k === 'focus') focusStart(''); else if (k === 'share') shareCard(); else if (k === 'studyapp') location.href = new URL('./notes/', location.href).href; else showTab('menu', k); }
 function renderMenu(){
   const el = $('#menuPage'), top = lastMenuSub === sub ? el.scrollTop : 0; let html;
   if (!sub) {

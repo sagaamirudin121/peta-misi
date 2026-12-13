@@ -305,21 +305,29 @@ label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
 .study-section-title{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:8px 2px}
 .study-section-title b{font-size:15px}.study-section-title span{font-size:11px;color:var(--mute)}
 .study-templates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.study-template{min-height:82px;padding:10px 8px;text-align:left;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,color-mix(in srgb,var(--cyan) 12%,var(--panel)),var(--panel));color:var(--ink)}
-.study-template:nth-child(2){background:linear-gradient(145deg,color-mix(in srgb,var(--gold) 13%,var(--panel)),var(--panel))}
-.study-template:nth-child(3){background:linear-gradient(145deg,color-mix(in srgb,#b07cff 14%,var(--panel)),var(--panel))}
-.study-template:nth-child(4){background:linear-gradient(145deg,color-mix(in srgb,#3ddc97 13%,var(--panel)),var(--panel))}
-.study-template i{display:block;margin-bottom:5px;font-style:normal;font-size:20px}
-.study-template b{display:block;font-size:11px;line-height:1.2}
+.study-template{position:relative;min-height:82px;padding:11px 9px;text-align:left;border:1px solid var(--line);border-top:3px solid var(--cyan);border-radius:11px;background:var(--panel);color:var(--ink);box-shadow:0 3px 12px rgba(15,24,44,.05)}
+.study-template:nth-child(3n+2){border-top-color:var(--gold)}
+.study-template:nth-child(3n){border-top-color:#7484a6}
+.study-template i{display:block;margin-bottom:7px;color:var(--mute);font-style:normal;font-size:18px;font-weight:700}
+.study-template b{display:block;font-size:11px;line-height:1.3}
+.study-home-actions{display:flex;align-items:center;gap:8px}
+.study-select-toggle{min-height:42px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-size:12px}
+.study-selection-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--cyan) 40%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--cyan) 9%,var(--panel))}
+.study-selection-bar span{flex:1;font-size:13px;font-weight:700}
+.study-selection-bar .btn{min-height:38px;padding:6px 10px;font-size:12px}
 .study-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.study-card{position:relative;min-width:0;min-height:126px;padding:13px;text-align:left;border:1px solid var(--line);border-radius:17px;background:var(--panel);color:var(--ink);overflow:hidden}
-.study-card:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--card-accent,var(--cyan))}
-.study-card:nth-child(4n+2){--card-accent:var(--accent);background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 9%,var(--panel)),var(--panel))}
-.study-card:nth-child(4n+3){--card-accent:var(--gold);background:linear-gradient(145deg,color-mix(in srgb,var(--gold) 9%,var(--panel)),var(--panel))}
-.study-card:nth-child(4n){--card-accent:#b07cff;background:linear-gradient(145deg,color-mix(in srgb,#b07cff 9%,var(--panel)),var(--panel))}
-.study-card b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.study-card{position:relative;display:flex;min-width:0;min-height:126px;flex-direction:column;border:1px solid var(--line);border-radius:15px;background:var(--panel);color:var(--ink);overflow:hidden;transition:border-color .15s,background .15s}
+.study-card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--cyan)}
+.study-card.selected{border-color:var(--cyan);background:color-mix(in srgb,var(--cyan) 10%,var(--panel));box-shadow:0 0 0 1px color-mix(in srgb,var(--cyan) 30%,transparent)}
+.study-card-select{display:flex;align-items:center;gap:7px;padding:10px 12px 0;color:var(--cyan);font-size:11px;font-weight:700}
+.study-card-select input{width:20px;height:20px;min-height:20px;margin:0;accent-color:var(--cyan)}
+.study-card-open{display:block;flex:1;min-width:0;padding:13px 13px 10px 16px;border:0;background:transparent;color:inherit;text-align:left}
+.study-card-open b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .study-card .study-meta{display:flex;align-items:center;gap:5px;margin:5px 0;color:var(--mute);font-size:10px}
 .study-card .study-preview{display:-webkit-box;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical;color:var(--mute);font-size:11px;line-height:1.45}
+.study-card-actions{display:flex;justify-content:flex-end;padding:0 8px 8px}
+.study-card-delete{min-width:38px;min-height:36px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--mute);font-size:17px}
+.study-card-delete:active,.study-card-delete:focus-visible{border-color:var(--bad);color:var(--bad)}
 .study-empty{padding:24px 14px;text-align:center;color:var(--mute);font-size:13px;border:1px dashed var(--line);border-radius:16px}
 .notes-mode #globalActions,.study-focus #hud,.study-focus #dock,.study-focus #globalActions{display:none!important}
 .study-focus main{min-height:0}
@@ -341,9 +349,23 @@ label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
 .study-saving{margin-left:auto;color:var(--mute);font-size:10px;white-space:nowrap}
 .study-edit-scroll{flex:1;min-height:0;overflow:auto;padding:14px 12px 20px;overscroll-behavior:contain}
 #v-notes .study-editor{min-height:100%;max-width:820px;margin:0 auto;padding:24px 20px 50px;border:0;border-radius:12px;background-color:#fffdf5;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,rgba(104,126,164,.18) 32px);box-shadow:0 8px 28px rgba(0,0,0,.2);color:#24304a;font-family:system-ui,-apple-system,sans-serif;font-size:16px;line-height:32px;outline:none}
-#v-notes .study-editor h2{margin:0 0 16px;color:#24304a;font-size:25px;line-height:1.35}
-#v-notes .study-editor h3{margin:20px 0 8px;color:#405c8a;font-size:18px}
-#v-notes .study-editor blockquote{margin:12px 0;padding:8px 12px;border-left:3px solid #ff9a76;border-radius:0 10px 10px 0;background:#fff0d5;color:#6b5260}
+#v-notes .study-editor{background:#fff;line-height:1.7;box-shadow:0 8px 28px rgba(15,24,44,.12)}
+#v-notes .study-editor.paper-a4.portrait{max-width:min(100%,794px);min-height:1123px}
+#v-notes .study-editor.paper-a4.landscape{max-width:min(100%,1123px);min-height:794px}
+#v-notes .study-editor.paper-letter.portrait{max-width:min(100%,816px);min-height:1056px}
+#v-notes .study-editor.paper-letter.landscape{max-width:min(100%,1056px);min-height:816px}
+#v-notes .study-editor.paper-legal.portrait{max-width:min(100%,816px);min-height:1344px}
+#v-notes .study-editor.paper-legal.landscape{max-width:min(100%,1344px);min-height:816px}
+#v-notes .study-editor.paper-a3.portrait{max-width:min(100%,1123px);min-height:1587px}
+#v-notes .study-editor.paper-a3.landscape{max-width:min(100%,1587px);min-height:1123px}
+#v-notes .study-editor.margin-narrow{padding:16px 16px 40px}
+#v-notes .study-editor.margin-normal{padding:25px 26px 48px}
+#v-notes .study-editor.margin-wide{padding:38px 40px 56px}
+#v-notes .study-editor h1{margin:0 0 18px;color:#17233b;font-size:30px;line-height:1.2;font-weight:750;letter-spacing:-.4px}
+#v-notes .study-editor h2{margin:26px 0 8px;padding-bottom:5px;border-bottom:1px solid #dfe5ef;color:#243b60;font-size:19px;line-height:1.35}
+#v-notes .study-editor h3{margin:18px 0 6px;color:#405777;font-size:15px;line-height:1.4}
+#v-notes .study-editor blockquote{margin:14px 0;padding:10px 14px;border-left:3px solid #4f78b8;background:#f2f6fc;color:#34445f}
+#v-notes .study-editor hr{border:0;border-top:1px solid #dfe5ef;margin:18px 0}
 #v-notes .study-editor table{width:100%;border-collapse:collapse;margin:12px 0;background:rgba(255,255,255,.55)}
 #v-notes .study-editor table{display:block;max-width:100%;overflow-x:auto}
 #v-notes .study-editor th,#v-notes .study-editor td{min-width:72px;padding:7px;border:1px solid #c8d2e3;text-align:left;line-height:1.45}
@@ -361,6 +383,14 @@ label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
 .study-sketch-tools button{flex:none}
 #studySketchCanvas{display:block;width:100%;height:auto;aspect-ratio:16/10;border:1px solid var(--line);border-radius:12px;background:#fffdf5;touch-action:none}
 .study-editor-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 14px calc(7px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);color:var(--mute);font-size:10px}
+.study-layout{flex:none;background:var(--panel);border-bottom:1px solid var(--line)}
+.study-layout summary{min-height:40px;padding:10px 13px;color:var(--ink);font-size:12px;font-weight:700;cursor:pointer;list-style:none}
+.study-layout summary::-webkit-details-marker{display:none}
+.study-layout summary:after{content:"＋";float:right;color:var(--cyan)}
+.study-layout[open] summary:after{content:"−"}
+.study-layout-options{display:flex;gap:8px;overflow-x:auto;padding:0 12px 10px;scrollbar-width:none}
+.study-layout-options label{flex:none;width:34%;min-width:110px;margin:0;font-size:10px}
+.study-layout-options select{min-height:38px;padding:6px 8px;border-radius:10px;font-size:12px}
 .study-goal{display:flex;align-items:center;gap:6px;min-width:0}
 .study-goal progress{width:62px;height:7px;accent-color:var(--good)}
 .study-quick-tools{flex:none;display:flex;gap:7px;overflow-x:auto;padding:6px 9px;background:var(--panel);border-top:1px solid var(--line);scrollbar-width:none}
@@ -375,6 +405,9 @@ label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
   #dock .lab{font-size:clamp(8px,2.2vw,9.5px);letter-spacing:-.25px}
   .study-home{padding:14px 12px 24px}
   .study-home-head h2{font-size:25px}
+  .study-home-head{align-items:flex-start}
+  .study-home-actions{flex-direction:column-reverse;align-items:flex-end}
+  .study-select-toggle{min-height:38px;padding:6px 10px}
   .study-templates{display:flex;overflow-x:auto;padding-bottom:3px;scroll-snap-type:x proximity}
   .study-template{flex:0 0 104px;min-height:76px;scroll-snap-align:start}
   .study-home .study-list{grid-template-columns:1fr}
@@ -383,11 +416,24 @@ label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
   .study-editor-tools{padding:7px 9px}
   .study-edit-meta{padding:6px 10px;gap:6px}
   .study-edit-scroll{padding:8px 6px 12px}
-  #v-notes .study-editor{min-height:calc(100% - 1px);padding:20px 15px 40px;border-radius:10px;font-size:16px;line-height:1.85;box-shadow:0 4px 16px rgba(0,0,0,.14)}
-  #v-notes .study-editor h2{font-size:23px}
+  #v-notes .study-editor{min-height:calc(100% - 1px);padding:20px 15px 40px;border-radius:10px;font-size:16px;line-height:1.75;box-shadow:0 4px 16px rgba(0,0,0,.1)}
+  #v-notes .study-editor.margin-narrow{padding:16px 12px 36px}
+  #v-notes .study-editor.margin-normal{padding:22px 18px 42px}
+  #v-notes .study-editor.margin-wide{padding:30px 26px 48px}
+  #v-notes .study-editor.paper-a4.portrait{min-height:max(100%,calc((100vw - 12px)*1.414))}
+  #v-notes .study-editor.paper-a4.landscape{min-height:max(100%,calc((100vw - 12px)*.707))}
+  #v-notes .study-editor.paper-letter.portrait{min-height:max(100%,calc((100vw - 12px)*1.294))}
+  #v-notes .study-editor.paper-letter.landscape{min-height:max(100%,calc((100vw - 12px)*.773))}
+  #v-notes .study-editor.paper-legal.portrait{min-height:max(100%,calc((100vw - 12px)*1.647))}
+  #v-notes .study-editor.paper-legal.landscape{min-height:max(100%,calc((100vw - 12px)*.607))}
+  #v-notes .study-editor.paper-a3.portrait{min-height:max(100%,calc((100vw - 12px)*1.414))}
+  #v-notes .study-editor.paper-a3.landscape{min-height:max(100%,calc((100vw - 12px)*.707))}
+  #v-notes .study-editor h1{font-size:26px}
+  #v-notes .study-editor h2{font-size:18px}
   .study-editor-tools .ntb{min-width:46px;height:46px}
   .study-quick-tools .btn{min-height:44px}
   .study-editor-foot{padding-left:10px;padding-right:10px}
+  .study-layout-options label{flex:1;min-width:105px}
   .study-goal progress{width:46px}
 }
 .sw{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px;align-items:center}.sw button{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);padding:0}.sw button.btn{width:auto;border-radius:12px;padding:0 12px;height:36px}
@@ -589,6 +635,7 @@ function presetSchema(key){ const p = PRESETS[key] || PRESETS.none; return p.f.m
 /* ================= state ================= */
 let S = null, tab = 'map', sub = null, openId = null, catF = null, canSave = true, saveState = 'ok', armKey = null, armT = null;
 let studyOpenId = null, studyFolder = 'Semua', studyQuery = '', studyPane = 'list', studySaveT = null, studyRange = null, studyAIContext = null, studySketchState = null, studyRecognition = null, studyDictationRange = null;
+let studySelectMode = false, studySelected = new Set();
 let mapDirty = true, zDirty = true;
 const fresh = new Map();
 const find = id => S.nodes.find(n => n.id === id);
@@ -664,6 +711,9 @@ function normStudy(raw){
     const h = cleanNote(String(n.h || '').slice(0, 600000));
     return { id:String(n.id || uid()).slice(0, 48), t:String(n.t || '').slice(0, 160), folder:folders.includes(n.folder) ? n.folder : 'Umum', h,
       goal:clamp(parseInt(n.goal, 10) || 0, 0, 10000),
+      paper:['a4','letter','legal','a3'].includes(n.paper) ? n.paper : 'a4',
+      orientation:['portrait','landscape'].includes(n.orientation) ? n.orientation : 'portrait',
+      margin:['narrow','normal','wide'].includes(n.margin) ? n.margin : 'normal',
       c:Number(n.c) > 0 ? Number(n.c) : Date.now(), u:Number(n.u) > 0 ? Number(n.u) : Number(n.c) > 0 ? Number(n.c) : Date.now() };
   });
   return { folders, notes };
@@ -4992,29 +5042,41 @@ function studyPlain(html){
 }
 function studyTemplates(){
   return {
-    blank:'<h2>Judul catatan</h2><p>Mulai tulis di sini…</p>',
-    summary:'<h2>📖 Ringkasan materi</h2><p><b>Topik:</b> </p><hr><h3>Inti materi</h3><ul><li>Poin utama pertama</li><li>Poin utama kedua</li><li>Poin utama ketiga</li></ul><h3>Istilah penting</h3><p><b>Istilah</b> — arti atau penjelasan singkat.</p><blockquote>💡 Insight yang paling penting</blockquote><h3>🔁 Cek pemahaman</h3><ol><li>Apa hal terpenting yang saya pelajari?</li><li>Bagian mana yang perlu saya ulang?</li></ol>',
-    cornell:'<h2>🧠 Catatan Cornell</h2><p><b>Mata pelajaran:</b> &nbsp; <b>Tanggal:</b></p><table><thead><tr><th>Kata kunci / pertanyaan</th><th>Catatan utama</th></tr></thead><tbody><tr><td>Pertanyaan penting</td><td>Penjelasan dan contoh…</td></tr><tr><td>Istilah baru</td><td>Arti istilah…</td></tr><tr><td>?</td><td></td></tr></tbody></table><h3>Ringkasan dengan kata-kataku sendiri</h3><p>Tulis inti materi dalam 2–3 kalimat.</p>',
-    table:'<h2>📋 Tabel belajar</h2><p><b>Topik:</b> </p><table><thead><tr><th>Konsep</th><th>Penjelasan</th><th>Contoh</th></tr></thead><tbody><tr><td>Konsep 1</td><td>Apa artinya?</td><td>Contoh nyata</td></tr><tr><td>Konsep 2</td><td></td><td></td></tr><tr><td>Konsep 3</td><td></td><td></td></tr></tbody></table><h3>Kesimpulan</h3><p></p>',
-    diagram:'<h2>🗺️ Diagram konsep</h2><p><b>TOPIK UTAMA</b> — ganti dengan topikmu</p><table><tbody><tr><th>🌱 Ide / konsep 1</th><th>🔗 Hubungannya</th><th>🌿 Ide / konsep 2</th></tr><tr><td>Definisi dan fakta</td><td>Bagaimana keduanya saling terkait?</td><td>Definisi dan fakta</td></tr><tr><td>Contoh / bukti</td><td>⬇️</td><td>Contoh / bukti</td></tr></tbody></table><blockquote>✨ Kesimpulan: jelaskan hubungan semua konsep dengan satu kalimat.</blockquote>',
-    flashcards:'<h2>🃏 Kartu hafalan</h2><p><b>Topik:</b> </p><table><thead><tr><th>Pertanyaan / istilah</th><th>Jawaban</th></tr></thead><tbody><tr><td>Apa yang perlu diingat?</td><td>Tulis jawaban singkat dengan kata-katamu.</td></tr><tr><td>Contoh penerapan?</td><td></td></tr><tr><td></td><td></td></tr></tbody></table><blockquote>Tip: tutup kolom jawaban saat latihan mengingat.</blockquote>',
-    reading:'<h2>📚 Jurnal bacaan</h2><p><b>Judul:</b> &nbsp; <b>Penulis:</b></p><p><b>Sumber / tautan:</b> </p><h3>Gagasan utama</h3><p></p><h3>Kutipan penting</h3><blockquote>“Salin kutipan pendek di sini.” (halaman …)</blockquote><h3>Tanggapan dan pertanyaan</h3><ul><li>Apa yang paling menarik?</li><li>Apa yang ingin saya cek lebih lanjut?</li></ul>',
-    essay:'<h2>✍️ Kerangka esai</h2><p><b>Topik / pertanyaan:</b> </p><p><b>Tesis utama:</b> tulis argumen dalam satu kalimat.</p><h3>Pendahuluan</h3><p>Konteks dan tesis.</p><h3>Argumen 1</h3><p><b>Klaim:</b> &nbsp; <b>Bukti:</b> &nbsp; <b>Penjelasan:</b></p><h3>Argumen 2</h3><p><b>Klaim:</b> &nbsp; <b>Bukti:</b> &nbsp; <b>Penjelasan:</b></p><h3>Kesimpulan</h3><p></p>',
-    experiment:'<h2>🔬 Laporan eksperimen</h2><p><b>Judul:</b> &nbsp; <b>Tanggal:</b></p><h3>Pertanyaan dan hipotesis</h3><p><b>Pertanyaan:</b> &nbsp; <b>Hipotesis:</b></p><h3>Alat dan bahan</h3><ul><li></li></ul><h3>Langkah kerja</h3><ol><li></li></ol><h3>Hasil pengamatan</h3><table><thead><tr><th>Waktu / kondisi</th><th>Hasil</th><th>Catatan</th></tr></thead><tbody><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></tbody></table><h3>Kesimpulan</h3><p></p>',
-    quiz:'<h2>❓ Latihan tanya jawab</h2><p><b>Bab / topik:</b> </p><ol><li><b>Pertanyaan:</b> <br><b>Jawaban:</b></li><li><b>Pertanyaan:</b> <br><b>Jawaban:</b></li><li><b>Pertanyaan:</b> <br><b>Jawaban:</b></li></ol><h3>Bagian yang masih membingungkan</h3><p></p>',
-    journal:'<h2>🌤️ Jurnal harian</h2><p><b>Tanggal:</b> </p><h3>Bagaimana perasaanku hari ini?</h3><p></p><h3>Hal baik yang terjadi</h3><ul><li></li></ul><h3>Yang kupelajari tentang diriku</h3><p></p><h3>Satu hal kecil untuk besok</h3><p></p>',
-    meeting:'<h2>🤝 Catatan rapat</h2><p><b>Tanggal dan waktu:</b> &nbsp; <b>Peserta:</b></p><h3>Agenda</h3><ul><li></li></ul><h3>Catatan diskusi</h3><p></p><h3>Keputusan</h3><ul><li></li></ul><h3>Tindak lanjut</h3><table><thead><tr><th>Tugas</th><th>Penanggung jawab</th><th>Tenggat</th></tr></thead><tbody><tr><td></td><td></td><td></td></tr></tbody></table>',
-    idea:'<h2>💡 Tangkap ide</h2><p><b>Ide dalam satu kalimat:</b> </p><h3>Masalah yang ingin dipecahkan</h3><p></p><h3>Kenapa ide ini menarik?</h3><p></p><h3>Langkah terkecil untuk mencobanya</h3><p>☐ </p><blockquote>Jangan tunggu sempurna untuk mulai menguji ide.</blockquote>',
-    project:'<h2>🧭 Rencana proyek</h2><p><b>Tujuan:</b> &nbsp; <b>Tenggat:</b></p><h3>Hasil yang ingin dicapai</h3><p></p><h3>Langkah berikutnya</h3><ol><li></li><li></li><li></li></ol><h3>Catatan dan hambatan</h3><p></p><h3>Log progres</h3><table><thead><tr><th>Tanggal</th><th>Progres</th><th>Langkah lanjut</th></tr></thead><tbody><tr><td></td><td></td><td></td></tr></tbody></table>'
+    blank:'<h1>Dokumen baru</h1><p><br></p>',
+    summary:'<h1>Ringkasan Eksekutif</h1><p><b>Topik:</b> &nbsp; <b>Pemilik:</b> &nbsp; <b>Tanggal:</b></p><hr><h2>01 · Tujuan</h2><p>Jelaskan konteks dan pertanyaan utama yang ingin dijawab.</p><h2>02 · Temuan utama</h2><ol><li>Temuan pertama beserta bukti pendukung.</li><li>Temuan kedua dan dampaknya.</li><li>Risiko atau asumsi yang perlu diuji.</li></ol><h2>03 · Analisis</h2><p>Hubungkan temuan dengan data, sumber, atau materi yang relevan.</p><h2>04 · Kesimpulan</h2><blockquote>Tulis kesimpulan utama dalam satu kalimat yang jelas.</blockquote><h2>05 · Rekomendasi</h2><table><thead><tr><th>Prioritas</th><th>Tindakan</th><th>Alasan / ukuran keberhasilan</th></tr></thead><tbody><tr><td>Tinggi</td><td></td><td></td></tr><tr><td>Berikutnya</td><td></td><td></td></tr></tbody></table>',
+    cornell:'<h1>Catatan Kuliah · Cornell</h1><p><b>Mata pelajaran:</b> &nbsp; <b>Topik:</b> &nbsp; <b>Tanggal:</b></p><hr><table><thead><tr><th>Pemicu / pertanyaan</th><th>Catatan dan bukti</th></tr></thead><tbody><tr><td>Konsep kunci</td><td>Definisi, penjelasan, dan contoh.</td></tr><tr><td>Mengapa hal ini terjadi?</td><td></td></tr><tr><td>Bagaimana konsep ini diterapkan?</td><td></td></tr><tr><td>Hal yang perlu diklarifikasi</td><td></td></tr></tbody></table><h2>Sintesis</h2><p>Rangkum inti materi menggunakan kata-katamu sendiri.</p><h2>Uji pemahaman</h2><ol><li>Apa gagasan yang paling penting?</li><li>Bukti apa yang mendukungnya?</li><li>Bagaimana saya menjelaskannya tanpa melihat catatan?</li></ol>',
+    table:'<h1>Matriks Perbandingan</h1><p><b>Pertanyaan keputusan:</b> &nbsp; <b>Tanggal:</b></p><hr><table><thead><tr><th>Kriteria</th><th>Opsi A</th><th>Opsi B</th><th>Opsi C</th></tr></thead><tbody><tr><th>Tujuan utama</th><td></td><td></td><td></td></tr><tr><th>Bukti / sumber</th><td></td><td></td><td></td></tr><tr><th>Kelebihan</th><td></td><td></td><td></td></tr><tr><th>Keterbatasan</th><td></td><td></td><td></td></tr><tr><th>Biaya / usaha</th><td></td><td></td><td></td></tr><tr><th>Skor keseluruhan</th><td></td><td></td><td></td></tr></tbody></table><h2>Rekomendasi</h2><p>Pilih opsi yang paling sesuai dengan kriteria terpenting dan jelaskan alasannya.</p>',
+    diagram:'<h1>Peta Konsep</h1><p><b>Topik pusat:</b> &nbsp; <b>Pertanyaan pemandu:</b></p><hr><table><thead><tr><th>Konsep inti</th><th>Hubungan</th><th>Bukti / contoh</th></tr></thead><tbody><tr><td>Konsep A</td><td>menyebabkan / mendukung / berlawanan dengan</td><td></td></tr><tr><td>Konsep B</td><td>bergantung pada / merupakan bagian dari</td><td></td></tr><tr><td>Konsep C</td><td>diterapkan melalui</td><td></td></tr><tr><td>Konsep D</td><td>menjelaskan / membatasi</td><td></td></tr></tbody></table><h2>Sintesis hubungan</h2><blockquote>Jelaskan bagaimana konsep-konsep tersebut membentuk satu gagasan utuh.</blockquote><h2>Pertanyaan lanjutan</h2><ul><li></li><li></li></ul>',
+    flashcards:'<h1>Kartu Belajar · Active Recall</h1><p><b>Bab / topik:</b> &nbsp; <b>Tanggal tinjau:</b></p><hr><p><i>Tutup kolom jawaban untuk latihan mengingat sebelum memeriksa.</i></p><table><thead><tr><th>Pertanyaan / pemicu</th><th>Jawaban ringkas</th><th>Yakin? (1–5)</th></tr></thead><tbody><tr><td>Jelaskan konsep inti.</td><td></td><td></td></tr><tr><td>Apa perbedaan dengan konsep terkait?</td><td></td><td></td></tr><tr><td>Berikan contoh penerapan.</td><td></td><td></td></tr><tr><td>Apa kesalahan pemahaman yang umum?</td><td></td><td></td></tr></tbody></table><h2>Jadwal pengulangan</h2><p>Besok · 3 hari · 1 minggu · 2 minggu</p>',
+    reading:'<h1>Catatan Bacaan</h1><p><b>Judul:</b> &nbsp; <b>Penulis:</b> &nbsp; <b>Tahun:</b></p><p><b>Penerbit / jurnal:</b> &nbsp; <b>Halaman:</b></p><p><b>DOI / tautan:</b></p><hr><h2>Argumen utama</h2><p>Apa klaim sentral penulis? Tulis dengan kata-katamu sendiri.</p><h2>Struktur gagasan</h2><ol><li>Premis dan bukti utama.</li><li>Metode atau contoh yang digunakan.</li><li>Kesimpulan yang ditarik.</li></ol><h2>Kutipan dan halaman</h2><blockquote>“Kutipan singkat yang penting.” (hlm. …)</blockquote><h2>Evaluasi kritis</h2><p><b>Kekuatan:</b> </p><p><b>Keterbatasan / pertanyaan:</b> </p><h2>Koneksi dan tindak lanjut</h2><p>Hubungkan bacaan ini dengan pengetahuan lain atau catat sumber yang perlu diperiksa.</p>',
+    essay:'<h1>Rancangan Esai Argumentatif</h1><p><b>Topik:</b> &nbsp; <b>Pembaca:</b> &nbsp; <b>Target panjang:</b></p><hr><h2>Pertanyaan dan tesis</h2><p><b>Pertanyaan utama:</b> </p><blockquote><b>Tesis:</b> Nyatakan posisi yang dapat diperdebatkan dalam satu kalimat.</blockquote><h2>Pendahuluan</h2><p>Konteks · urgensi · batas pembahasan · tesis.</p><h2>Argumen 1</h2><p><b>Klaim:</b> </p><p><b>Bukti / sumber:</b> </p><p><b>Penalaran:</b> Jelaskan bagaimana bukti mendukung klaim.</p><h2>Argumen 2</h2><p><b>Klaim:</b> </p><p><b>Bukti / sumber:</b> </p><p><b>Penalaran:</b> </p><h2>Sanggahan dan jawaban</h2><p><b>Keberatan terkuat:</b> </p><p><b>Respons:</b> </p><h2>Kesimpulan</h2><p>Jawab kembali pertanyaan utama dan tunjukkan implikasi argumen.</p><h2>Referensi</h2><ol><li></li></ol>',
+    experiment:'<h1>Laporan Eksperimen</h1><p><b>Judul:</b> &nbsp; <b>Peneliti:</b> &nbsp; <b>Tanggal:</b></p><p><b>Bidang / kelas:</b> &nbsp; <b>Versi:</b></p><hr><h2>Abstrak</h2><p>Tujuan, metode, hasil utama, dan kesimpulan dalam 3–5 kalimat.</p><h2>Pertanyaan dan hipotesis</h2><p><b>Pertanyaan penelitian:</b> </p><p><b>Hipotesis terukur:</b> </p><h2>Variabel dan metode</h2><table><thead><tr><th>Jenis</th><th>Variabel / prosedur</th><th>Pengukuran / kontrol</th></tr></thead><tbody><tr><td>Independen</td><td></td><td></td></tr><tr><td>Dependen</td><td></td><td></td></tr><tr><td>Kontrol</td><td></td><td></td></tr></tbody></table><h2>Hasil</h2><p>Catat observasi tanpa menafsirkan terlebih dahulu.</p><h2>Analisis dan diskusi</h2><p>Jelaskan pola, ketidakpastian, dan kemungkinan sumber galat.</p><h2>Kesimpulan dan langkah lanjut</h2><p></p><h2>Sumber</h2><ol><li></li></ol>',
+    quiz:'<h1>Bank Soal · Tinjau Materi</h1><p><b>Topik:</b> &nbsp; <b>Tingkat kesulitan:</b> &nbsp; <b>Tanggal:</b></p><hr><h2>Pemahaman konsep</h2><ol><li><b>Pertanyaan:</b> <br><b>Jawaban:</b></li><li><b>Pertanyaan:</b> <br><b>Jawaban:</b></li></ol><h2>Penerapan</h2><ol><li><b>Kasus / soal:</b> <br><b>Langkah penyelesaian:</b> <br><b>Jawaban:</b></li><li><b>Kasus / soal:</b> <br><b>Langkah penyelesaian:</b> <br><b>Jawaban:</b></li></ol><h2>Evaluasi diri</h2><p><b>Sudah dikuasai:</b> </p><p><b>Perlu dipelajari ulang:</b> </p><p><b>Rencana tinjau berikutnya:</b> </p>',
+    journal:'<h1>Jurnal Refleksi Harian</h1><p><b>Tanggal:</b> &nbsp; <b>Energi (1–5):</b> &nbsp; <b>Suasana hati:</b></p><hr><h2>Ringkasan hari ini</h2><p>Apa yang paling menyita perhatian hari ini?</p><h2>Hal yang berjalan baik</h2><ul><li></li><li></li></ul><h2>Tantangan dan responsku</h2><p><b>Situasi:</b> </p><p><b>Respons:</b> </p><p><b>Apa yang akan kucoba lain kali:</b> </p><h2>Insight</h2><blockquote>Apa satu hal yang kupahami lebih baik tentang diriku atau situasi ini?</blockquote><h2>Niat untuk besok</h2><p>Satu langkah kecil yang realistis:</p>',
+    meeting:'<h1>Notulen Rapat</h1><p><b>Rapat:</b> &nbsp; <b>Tanggal / waktu:</b> &nbsp; <b>Lokasi:</b></p><p><b>Fasilitator:</b> &nbsp; <b>Notulis:</b></p><hr><h2>Peserta</h2><p>Hadir: &nbsp; | &nbsp; Berhalangan:</p><h2>Tujuan dan agenda</h2><ol><li></li><li></li></ol><h2>Ringkasan diskusi</h2><table><thead><tr><th>Agenda</th><th>Pokok pembahasan / bukti</th><th>Catatan</th></tr></thead><tbody><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></tbody></table><h2>Keputusan</h2><ol><li></li></ol><h2>Tindak lanjut</h2><table><thead><tr><th>Tindakan</th><th>Pemilik</th><th>Tenggat</th><th>Status</th></tr></thead><tbody><tr><td></td><td></td><td></td><td>Belum mulai</td></tr></tbody></table><h2>Rapat berikutnya</h2><p><b>Waktu:</b> &nbsp; <b>Fokus:</b></p>',
+    idea:'<h1>Ringkasan Ide</h1><p><b>Nama ide:</b> &nbsp; <b>Pemilik:</b> &nbsp; <b>Status:</b> Konsep</p><hr><h2>Peluang</h2><p>Masalah siapa yang ingin diselesaikan? Seberapa sering dan penting masalah ini?</p><h2>Pengguna dan konteks</h2><p><b>Pengguna utama:</b> </p><p><b>Kebutuhan yang belum terpenuhi:</b> </p><h2>Solusi yang diusulkan</h2><p>Jelaskan solusi dalam satu paragraf, tanpa jargon.</p><h2>Nilai dan pembeda</h2><p>Apa manfaat terukur dan alternatif yang sudah tersedia?</p><h2>Asumsi berisiko</h2><ol><li></li><li></li></ol><h2>Eksperimen terkecil</h2><table><thead><tr><th>Hipotesis</th><th>Uji / metrik</th><th>Batas berhasil</th><th>Tanggal</th></tr></thead><tbody><tr><td></td><td></td><td></td><td></td></tr></tbody></table><h2>Keputusan berikutnya</h2><p></p>',
+    project:'<h1>Project Charter</h1><p><b>Nama proyek:</b> &nbsp; <b>Sponsor:</b> &nbsp; <b>Pemilik:</b></p><p><b>Tanggal mulai:</b> &nbsp; <b>Tenggat:</b> &nbsp; <b>Status:</b></p><hr><h2>Ringkasan dan alasan</h2><p>Masalah, peluang, dan alasan proyek perlu dilakukan sekarang.</p><h2>Tujuan dan ukuran keberhasilan</h2><table><thead><tr><th>Hasil</th><th>Metrik</th><th>Target</th><th>Tanggal ukur</th></tr></thead><tbody><tr><td></td><td></td><td></td><td></td></tr></tbody></table><h2>Ruang lingkup</h2><p><b>Termasuk:</b> </p><p><b>Tidak termasuk:</b> </p><h2>Milestone</h2><table><thead><tr><th>Milestone</th><th>Pemilik</th><th>Tenggat</th><th>Status</th></tr></thead><tbody><tr><td></td><td></td><td></td><td>Belum mulai</td></tr><tr><td></td><td></td><td></td><td>Belum mulai</td></tr></tbody></table><h2>Risiko dan mitigasi</h2><table><thead><tr><th>Risiko</th><th>Kemungkinan / dampak</th><th>Mitigasi</th></tr></thead><tbody><tr><td></td><td></td><td></td></tr></tbody></table><h2>Langkah berikutnya</h2><ol><li></li><li></li><li></li></ol>'
   };
 }
 function studyListHTML(){
   const rows = S.study.notes.filter(n => (studyFolder === 'Semua' || n.folder === studyFolder) && (!studyQuery || (n.t + ' ' + n.folder + ' ' + studyPlain(n.h)).toLowerCase().includes(studyQuery.toLowerCase()))).sort((a, b) => b.u - a.u);
-  return rows.length ? rows.map(n => `<button class="study-card" onclick="studyOpen('${esc(n.id)}')"><b>${esc(n.t || 'Catatan tanpa judul')}</b><span class="study-meta">📁 ${esc(n.folder)} <span>·</span> ${new Date(n.u).toLocaleDateString('id-ID')}</span><span class="study-preview">${esc(studyPlain(n.h).slice(0, 150) || 'Belum ada isi')}</span></button>`).join('') : `<div class="study-empty">${studyQuery ? 'Tidak ada catatan yang cocok.' : 'Belum ada catatan di sini. Pilih template di atas atau buat catatan baru.'}</div>`;
+  return rows.length ? rows.map(n => {
+    const title = n.t || 'Catatan tanpa judul', selected = studySelected.has(n.id);
+    return `<article class="study-card ${selected ? 'selected' : ''}" data-note-id="${esc(n.id)}">
+      ${studySelectMode ? `<label class="study-card-select"><input type="checkbox" ${selected ? 'checked' : ''} onchange="studySelectionChange(this)" aria-label="Pilih ${esc(title)}"><span>Pilih catatan</span></label>` : ''}
+      <button class="study-card-open" onclick="studyCardAction(this,'open')"><b>${esc(title)}</b><span class="study-meta">📁 ${esc(n.folder)} <span>·</span> ${new Date(n.u).toLocaleDateString('id-ID')}</span><span class="study-preview">${esc(studyPlain(n.h).slice(0, 150) || 'Belum ada isi')}</span></button>
+      ${studySelectMode ? '' : `<div class="study-card-actions"><button class="study-card-delete" onclick="studyCardAction(this,'delete')" aria-label="Hapus ${esc(title)}" title="Hapus catatan">🗑️</button></div>`}
+    </article>`;
+  }).join('') : `<div class="study-empty">${studyQuery ? 'Tidak ada catatan yang cocok.' : 'Belum ada catatan di sini. Pilih template di atas atau buat catatan baru.'}</div>`;
 }
 function studyPaperHTML(note){
   if (!note) return '';
   const folders = S.study.folders.map(f => `<option value="${esc(f)}" ${note.folder === f ? 'selected' : ''}>${esc(f)}</option>`).join('');
+  const paperSizes = [['a4','A4 · 210 × 297 mm'],['letter','Letter · 8.5 × 11 in'],['legal','Legal · 8.5 × 14 in'],['a3','A3 · 297 × 420 mm']];
+  const orientations = [['portrait','Potret'],['landscape','Lanskap']], margins = [['narrow','Sempit'],['normal','Normal'],['wide','Lebar']];
+  const paperOptions = paperSizes.map(([v, label]) => `<option value="${v}" ${note.paper === v ? 'selected' : ''}>${label}</option>`).join('');
+  const orientationOptions = orientations.map(([v, label]) => `<option value="${v}" ${note.orientation === v ? 'selected' : ''}>${label}</option>`).join('');
+  const marginOptions = margins.map(([v, label]) => `<option value="${v}" ${note.margin === v ? 'selected' : ''}>${label}</option>`).join('');
   const goals = [[0,'Tanpa target'],[100,'100 kata'],[250,'250 kata'],[500,'500 kata'],[1000,'1.000 kata'],[2000,'2.000 kata']];
   const goalOptions = goals.map(([n, label]) => `<option value="${n}" ${Number(note.goal) === n ? 'selected' : ''}>🎯 ${label}</option>`).join('');
   const tb = (label, cmd, title) => `<button type="button" class="ntb" onpointerdown="event.preventDefault()" onclick="studyCmd('${cmd}')" title="${title}" aria-label="${title}">${label}</button>`;
@@ -5025,7 +5087,8 @@ function studyPaperHTML(note){
     </header>
     <div class="study-editor-tools" aria-label="Format catatan">${tb('↶','undo','Urungkan')}${tb('↷','redo','Ulangi')}<span class="study-tool-sep"></span>${tb('<b>B</b>','bold','Tebal')}${tb('<i>I</i>','italic','Miring')}${tb('H1','formatBlock:h2','Judul')}${tb('H2','formatBlock:h3','Subjudul')}${tb('•','insertUnorderedList','Daftar poin')}${tb('▦','table','Buat tabel')}${tb('＋↔','addColumn','Tambah kolom ke kanan')}${tb('＋↕','addRow','Tambah baris di bawah')}${tb('🗺️','diagram','Sisipkan diagram')}${tb('📚','reference','Tambah referensi ilmiah')}${tb('🖍️','highlight','Sorot')}<span class="study-tool-sep"></span>${tb('🤖','ai','Asisten AI')}${tb('✏️','sketch','Buat sketsa')}</div>
     <div class="study-edit-meta"><select aria-label="Folder mata pelajaran" onchange="studyField('${esc(note.id)}','folder',this.value)">${folders}</select><button class="btn" onclick="studyAddFolder()">＋ Folder</button><select class="study-goal-select" aria-label="Target jumlah kata" onchange="studyField('${esc(note.id)}','goal',this.value)">${goalOptions}</select><span class="study-saving" id="studyStatus">Tersimpan otomatis</span></div>
-    <div class="study-edit-scroll"><article id="studyEditor" class="nrich study-editor" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Isi catatan belajar" data-placeholder="Tulis catatan belajarmu…" oninput="studyContentChanged('${esc(note.id)}')" onpaste="studyPaste(event)">${phHydrate(note.h)}</article></div>
+    <details class="study-layout"><summary>Tata letak halaman · <span id="studyLayoutSummary">${note.paper.toUpperCase()} · ${note.orientation === 'portrait' ? 'Potret' : 'Lanskap'} · Margin ${note.margin === 'narrow' ? 'sempit' : note.margin === 'wide' ? 'lebar' : 'normal'}</span></summary><div class="study-layout-options"><label>Ukuran kertas<select aria-label="Ukuran kertas" onchange="studyLayoutField('${esc(note.id)}','paper',this.value)">${paperOptions}</select></label><label>Orientasi<select aria-label="Orientasi halaman" onchange="studyLayoutField('${esc(note.id)}','orientation',this.value)">${orientationOptions}</select></label><label>Margin<select aria-label="Margin halaman" onchange="studyLayoutField('${esc(note.id)}','margin',this.value)">${marginOptions}</select></label></div></details>
+    <div class="study-edit-scroll"><article id="studyEditor" class="nrich study-editor paper-${note.paper} ${note.orientation} margin-${note.margin}" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Isi catatan belajar" data-placeholder="Tulis catatan belajarmu…" oninput="studyContentChanged('${esc(note.id)}')" onpaste="studyPaste(event)">${phHydrate(note.h)}</article></div>
     <div class="study-quick-tools" aria-label="Pintasan menulis"><button class="btn" id="studyDictateBtn" onpointerdown="studyRange=studyCaptureRange();event.preventDefault()" onclick="studyDictationToggle()">🎙️ Dikte</button><button class="btn" onpointerdown="studyRange=studyCaptureRange();event.preventDefault()" onclick="studyQuick('checklist')">☐ Daftar cek</button><button class="btn" onpointerdown="studyRange=studyCaptureRange();event.preventDefault()" onclick="studyQuick('callout')">💡 Sorotan</button><button class="btn" onpointerdown="studyRange=studyCaptureRange();event.preventDefault()" onclick="studyQuick('date')">📅 Tanggal</button><button class="btn" onpointerdown="studyRange=studyCaptureRange();event.preventDefault()" onclick="studyQuick('divider')">― Pemisah</button></div>
     <footer class="study-editor-foot"><span id="studyWords">${wordCount(studyPlain(note.h))} kata</span><span class="study-goal" id="studyGoalProgress"></span><span>Disimpan otomatis</span></footer>`;
 }
@@ -5042,23 +5105,52 @@ function renderStudy(){
     studyRenderProgress(note);
     return;
   }
-  const templates = [['summary','📖','Ringkasan'],['cornell','🧠','Cornell'],['table','📋','Tabel'],['diagram','🗺️','Diagram'],['flashcards','🃏','Kartu hafalan'],['reading','📚','Jurnal bacaan'],['essay','✍️','Kerangka esai'],['experiment','🔬','Eksperimen'],['quiz','❓','Tanya jawab'],['journal','🌤️','Jurnal harian'],['meeting','🤝','Rapat'],['idea','💡','Tangkap ide'],['project','🧭','Proyek']];
+  const templates = [['summary','▤','Ringkasan eksekutif'],['cornell','▥','Catatan Cornell'],['table','▦','Matriks perbandingan'],['diagram','◈','Peta konsep'],['flashcards','▣','Active recall'],['reading','⌕','Catatan bacaan'],['essay','¶','Esai argumentatif'],['experiment','⌬','Laporan eksperimen'],['quiz','?','Bank soal'],['journal','◷','Jurnal refleksi'],['meeting','▧','Notulen rapat'],['idea','◇','Ringkasan ide'],['project','▤','Project charter']];
   page.innerHTML = `<div class="study-app study-home">
-    <header class="study-home-head"><div><div class="study-kicker">RUANG BELAJAR PRIBADI</div><h2 class="cond">Catatan</h2><p>${S.study.notes.length} catatan tersimpan untukmu</p></div><button class="study-add" onclick="studyNew('blank')" aria-label="Buat catatan baru">＋</button></header>
-    <div class="study-search-wrap"><span aria-hidden="true">⌕</span><input value="${esc(studyQuery)}" placeholder="Cari catatan atau materi…" oninput="studyQuery=this.value;studyListUpdate()" aria-label="Cari catatan"><button onclick="studyAddFolder()" aria-label="Tambah folder">＋</button></div>
+    <header class="study-home-head"><div><div class="study-kicker">RUANG BELAJAR PRIBADI</div><h2 class="cond">Catatan</h2><p>${S.study.notes.length} catatan tersimpan untukmu</p></div><div class="study-home-actions"><button class="study-select-toggle" onclick="studyToggleSelection()">${studySelectMode ? 'Batal pilih' : '☑ Pilih'}</button><button class="study-add" onclick="studyNew('blank')" aria-label="Buat catatan baru">＋</button></div></header>
+    <div class="study-search-wrap"><span aria-hidden="true">⌕</span><input value="${esc(studyQuery)}" placeholder="Cari catatan atau materi…" oninput="studyQueryChanged(this.value)" aria-label="Cari catatan"><button onclick="studyAddFolder()" aria-label="Tambah folder">＋</button></div>
     <div class="study-folders"><button class="study-folder ${studyFolder === 'Semua' ? 'on' : ''}" data-folder="Semua" onclick="studySetFolder('Semua')">Semua</button>${S.study.folders.map((f,i) => `<button class="study-folder ${studyFolder === f ? 'on' : ''}" data-folder-index="${i}" onclick="studySetFolderIndex(${i})">${esc(f)}</button>`).join('')}<button class="study-folder" onclick="studyAddFolder()">＋ Folder</button></div>
-    <section><div class="study-section-title"><b>Mulai dari template</b><span>Geser · sentuh untuk membuat</span></div><div class="study-templates">${templates.map(([k,icon,label]) => `<button class="study-template" onclick="studyNew('${k}')"><i>${icon}</i><b>${label}</b></button>`).join('')}</div></section>
+    ${studySelectMode ? `<div class="study-selection-bar"><span class="study-selected-count">${studySelected.size} dipilih</span><button class="btn warn" onclick="studyDeleteSelected()" ${studySelected.size ? '' : 'disabled'}>Hapus yang dipilih</button></div>` : ''}
+    <section><div class="study-section-title"><b>Template profesional</b><span>Geser · sentuh untuk membuat</span></div><div class="study-templates">${templates.map(([k,icon,label]) => `<button class="study-template" onclick="studyNew('${k}')"><i>${icon}</i><b>${label}</b></button>`).join('')}</div></section>
     <section><div class="study-section-title"><b>${studyQuery ? 'Hasil pencarian' : studyFolder === 'Semua' ? 'Catatan terbaru' : esc(studyFolder)}</b><span>${S.study.notes.filter(n => studyFolder === 'Semua' || n.folder === studyFolder).length} catatan</span></div><div class="study-list" id="studyList">${studyListHTML()}</div></section>
   </div>`;
 }
 function studyListUpdate(){ const el = $('#studyList'); if (el) el.innerHTML = studyListHTML(); }
-function studySetFolder(folder){ studyFolder = folder; studyOpenId = null; studyPane = 'list'; renderStudy(); }
+function studySelectionUpdate(){
+  const count = studySelected.size, text = $('.study-selected-count'), button = $('.study-selection-bar .btn');
+  if (text) text.textContent = count + ' dipilih';
+  if (button) button.disabled = !count;
+}
+function studyToggleSelection(){
+  studySelectMode = !studySelectMode;
+  if (!studySelectMode) studySelected.clear();
+  renderStudy();
+}
+function studySelectionChange(input){
+  const card = input.closest('.study-card'), id = card && card.dataset.noteId; if (!id) return;
+  if (input.checked) studySelected.add(id); else studySelected.delete(id);
+  card.classList.toggle('selected', input.checked); studySelectionUpdate();
+}
+function studyCardAction(button, action){
+  const card = button.closest('.study-card'), id = card && card.dataset.noteId; if (!id) return;
+  if (action === 'delete') { studyDelete(id); return; }
+  if (studySelectMode) {
+    const selected = !studySelected.has(id);
+    if (selected) studySelected.add(id); else studySelected.delete(id);
+    const checkbox = card.querySelector('input[type="checkbox"]'); if (checkbox) checkbox.checked = selected;
+    card.classList.toggle('selected', selected); studySelectionUpdate();
+  } else studyOpen(id);
+}
+function studyQueryChanged(value){
+  studyQuery = String(value); studySelected.clear(); studyListUpdate(); studySelectionUpdate();
+}
+function studySetFolder(folder){ studyFolder = folder; studyOpenId = null; studySelected.clear(); studyPane = 'list'; renderStudy(); }
 function studySetFolderIndex(i){ const folder = S.study.folders[i]; if (folder) studySetFolder(folder); }
 function studyOpen(id){ studySaveNow(); studyStopDictation(true); studyOpenId = id; studyPane = 'edit'; renderStudy(); }
 function studyBack(){ studySaveNow(); studyStopDictation(true); studyPane = 'list'; renderStudy(); }
 function studyNew(template){
-  const note = { id:uid(), t:'', folder:studyFolder === 'Semua' ? 'Umum' : studyFolder, h:studyTemplates()[template] || studyTemplates().blank, goal:0, c:Date.now(), u:Date.now() };
-  S.study.notes.unshift(note); studyOpenId = note.id; studyFolder = note.folder; studyPane = 'edit'; save(); renderStudy();
+  const note = { id:uid(), t:'', folder:studyFolder === 'Semua' ? 'Umum' : studyFolder, h:studyTemplates()[template] || studyTemplates().blank, goal:0, paper:'a4', orientation:'portrait', margin:'normal', c:Date.now(), u:Date.now() };
+  S.study.notes.unshift(note); studySelected.clear(); studySelectMode = false; studyOpenId = note.id; studyFolder = note.folder; studyPane = 'edit'; save(); renderStudy();
 }
 function studyField(id, key, value){
   const note = S.study.notes.find(n => n.id === id); if (!note || !['t', 'folder', 'goal'].includes(key)) return;
@@ -5073,6 +5165,15 @@ function studyField(id, key, value){
     $$('.study-folder[data-folder-index]').forEach(b => b.classList.toggle('on', S.study.folders[Number(b.dataset.folderIndex)] === value));
   }
   note.u = Date.now(); studyScheduleSave();
+}
+function studyLayoutField(id, key, value){
+  const note = S.study.notes.find(n => n.id === id), allowed = { paper:['a4','letter','legal','a3'], orientation:['portrait','landscape'], margin:['narrow','normal','wide'] };
+  if (!note || !Object.prototype.hasOwnProperty.call(allowed, key) || !allowed[key].includes(value)) return;
+  note[key] = value; note.u = Date.now();
+  const ed = $('#studyEditor'); if (ed) { ed.classList.remove('paper-a4','paper-letter','paper-legal','paper-a3','portrait','landscape','margin-narrow','margin-normal','margin-wide'); ed.classList.add('paper-' + note.paper, note.orientation, 'margin-' + note.margin); }
+  const summary = $('#studyLayoutSummary');
+  if (summary) summary.textContent = note.paper.toUpperCase() + ' · ' + (note.orientation === 'portrait' ? 'Potret' : 'Lanskap') + ' · Margin ' + (note.margin === 'narrow' ? 'sempit' : note.margin === 'wide' ? 'lebar' : 'normal');
+  studyScheduleSave();
 }
 function studyContentChanged(id){
   const note = S.study.notes.find(n => n.id === id), ed = $('#studyEditor'); if (!note || !ed) return;
@@ -5323,8 +5424,21 @@ function studyDelete(id){
   const note = S.study.notes.find(n => n.id === id); if (!note) return;
   openModal(`<h2 class="cond" style="margin:0 0 4px">Hapus catatan?</h2><p class="muted">“${esc(note.t || 'Catatan tanpa judul')}” akan dihapus permanen.</p><div class="row"><button class="btn" onclick="closeModal()">Batal</button><button class="btn warn" onclick="studyDeleteConfirm('${esc(id)}')">Hapus</button></div>`);
 }
+function studyDeleteSelected(){
+  const ids = [...studySelected].filter(id => S.study.notes.some(n => n.id === id));
+  if (!ids.length) { toast('Pilih setidaknya satu catatan.'); return; }
+  openModal(`<h2 class="cond" style="margin:0 0 4px">Hapus ${ids.length} catatan?</h2><p class="muted">Catatan yang dipilih akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.</p><div class="row"><button class="btn" onclick="closeModal()">Batal</button><button class="btn warn" onclick="studyDeleteSelectedConfirm()">Hapus ${ids.length} catatan</button></div>`);
+}
+function studyDeleteSelectedConfirm(){
+  const ids = new Set([...studySelected].filter(id => S.study.notes.some(n => n.id === id)));
+  if (!ids.size) { closeModal(); toast('Tidak ada catatan yang dipilih.'); return; }
+  ids.forEach(id => phNoteSync(id, ''));
+  S.study.notes = S.study.notes.filter(n => !ids.has(n.id));
+  studySelected.clear(); studySelectMode = false; studyOpenId = null; studyPane = 'list';
+  save(); closeModal(); renderStudy(); toast(ids.size + ' catatan dihapus.');
+}
 function studyDeleteConfirm(id){
-  studyStopDictation(true); phNoteSync(id, ''); S.study.notes = S.study.notes.filter(n => n.id !== id); studyOpenId = null; studyPane = 'list'; save(); closeModal(); renderStudy(); toast('Catatan dihapus.');
+  studyStopDictation(true); phNoteSync(id, ''); S.study.notes = S.study.notes.filter(n => n.id !== id); studySelected.delete(id); studyOpenId = null; studyPane = 'list'; save(); closeModal(); renderStudy(); toast('Catatan dihapus.');
 }
 
 /* ================= tab, refresh, mulai ================= */

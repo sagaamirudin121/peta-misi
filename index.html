@@ -1795,8 +1795,7 @@ async function mascotProcess(text){
       mascotMessages[mascotMessages.length - 1] = { role:'bot', text:answer.slice(0, 8000) };
       mascotSetExpression(mascotExpressionFor(answer));
     } catch (e) {
-      const detail = e && e.message ? String(e.message).slice(0, 220) : 'Gemini tidak tersedia.';
-      mascotMessages[mascotMessages.length - 1] = { role:'bot', text:`Jawaban lokal dulu: ${mascotReply(text)}\n\nGemini gagal: ${detail}` };
+      mascotMessages[mascotMessages.length - 1] = { role:'bot', text:`Jawaban lokal dulu: ${mascotReply(text)}\n\n${aiErrText(e)}` };
       mascotSetExpression('sad');
     } finally {
       mascotBusy = false;
@@ -5050,12 +5049,55 @@ async function persistReq(){
 
 /* ================= pelatih AI ================= */
 let AIKEY = '', aiSeg = 'coach', aiMsgs = [], aiBusy = false, aiFin = false, aiFull = false, aiGen = null, aiFiles = [], aiMediaParts = [], aiMediaNames = [];
+let aiModelCache = [], aiModelCacheAt = 0, aiModelDiscovery = null;
 async function loadAI(){ try { AIKEY = (await Store.get(KEYAI)) || ''; } catch (e) { AIKEY = ''; } }
+const AI_MODEL_FALLBACKS = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+function aiModelVersion(name){
+  const m = name.match(/^gemini-(\d+(?:\.\d+)*)(?:-|$)/i);
+  return m ? m[1].split('.').map(Number) : [];
+}
+function aiCompareModels(a, b){
+  const av = aiModelVersion(a), bv = aiModelVersion(b), n = Math.max(av.length, bv.length);
+  for (let i = 0; i < n; i++) if ((av[i] || 0) !== (bv[i] || 0)) return (bv[i] || 0) - (av[i] || 0);
+  const rank = name => /-flash(?:$|-)/i.test(name) ? (/-flash-lite(?:$|-)/i.test(name) ? 1 : 3) : /-pro(?:$|-)/i.test(name) ? 2 : 0;
+  return rank(b) - rank(a) || Number(/preview|experimental/i.test(a)) - Number(/preview|experimental/i.test(b)) || a.localeCompare(b);
+}
+async function aiDiscoverModels(force = false){
+  if (!AIKEY) return AI_MODEL_FALLBACKS.slice();
+  if (!force && aiModelCache.length && Date.now() - aiModelCacheAt < 15 * 60 * 1000) return aiModelCache.slice();
+  if (!force && aiModelDiscovery) return aiModelDiscovery;
+  aiModelDiscovery = (async () => {
+    try {
+      const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 15000);
+      try {
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', {
+          headers:{ 'x-goog-api-key':AIKEY }, signal:ctrl.signal
+        });
+        if (!r.ok) throw new Error('Model discovery HTTP ' + r.status);
+        const data = await r.json();
+        const available = (data.models || [])
+          .filter(m => m && typeof m.name === 'string' && /^models\/gemini-/i.test(m.name) && Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => m.name.replace(/^models\//i, ''));
+        const unique = [...new Set(available)].sort(aiCompareModels);
+        aiModelCache = unique.length ? unique : AI_MODEL_FALLBACKS.slice();
+      } finally { clearTimeout(to); }
+    } catch (e) {
+      aiModelCache = AI_MODEL_FALLBACKS.slice();
+    }
+    aiModelCacheAt = Date.now();
+    return aiModelCache.slice();
+  })();
+  try { return await aiModelDiscovery; }
+  finally { aiModelDiscovery = null; }
+}
+function aiModelUnavailable(status, message){
+  return status === 404 || /model.{0,50}(not found|not available|no longer available|does not exist|unsupported)|not found.{0,50}model|unknown model/i.test(message);
+}
 async function aiCall(system, messages, mediaParts = []){
   if (!AIKEY) throw new Error('Tambahkan Gemini API key di Menu > Atur, bagian AI.');
-  const models = ['gemini-2.5-flash-lite', 'gemini-2.0-flash'];
-  let lastError = null;
-  for (const model of models) {
+  let models = await aiDiscoverModels(), lastError = null, refreshed = false;
+  for (let i = 0; i < models.length; i++) {
+    const model = models[i];
     const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 120000);
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -5070,19 +5112,30 @@ async function aiCall(system, messages, mediaParts = []){
       });
       const d = await r.json();
       if (!r.ok) {
-        lastError = new Error(d.error && d.error.message ? d.error.message : 'HTTP ' + r.status);
-        continue;
+        const message = d.error && d.error.message ? d.error.message : 'HTTP ' + r.status;
+        lastError = new Error(message);
+        if (aiModelUnavailable(r.status, message)) {
+          if (!refreshed) {
+            refreshed = true;
+            const latest = await aiDiscoverModels(true);
+            models = [...new Set([...latest, ...models.slice(i + 1), ...AI_MODEL_FALLBACKS])];
+            i = -1;
+          }
+          continue;
+        }
+        throw lastError;
       }
       const txt = (d.candidates || []).flatMap(c => c.content && c.content.parts || []).filter(b => typeof b.text === 'string').map(b => b.text).join('\n').trim();
       if (!txt) { lastError = new Error('Gemini mengirim jawaban kosong'); continue; }
       return txt;
     } catch (e) {
       lastError = e;
+      if (!aiModelUnavailable(0, e.message || '')) throw e;
     } finally {
       clearTimeout(to);
     }
   }
-  throw lastError || new Error('Gemini tidak tersedia.');
+  throw lastError || new Error('Gemini tidak menyediakan model generateContent yang tersedia untuk API key ini.');
 }
 function aiFileMime(file){
   const allowed = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'text/plain', 'text/csv'];
@@ -5133,7 +5186,15 @@ async function aiFileParts(files){
   return parts;
 }
 const AIERR = 'Gemini tidak bisa dijangkau. Periksa koneksi, kuota, dan API key di Menu > Atur, bagian AI.';
-function aiErrText(e){ const m = e && e.message ? String(e.message) : ''; return m && m !== 'kosong' ? 'Gemini: ' + m.slice(0, 220) : AIERR; }
+function aiErrDetail(e){
+  const m = e && e.message ? String(e.message) : '';
+  if (!m || m === 'kosong') return AIERR;
+  if (/model.{0,60}(not found|not available|no longer available|does not exist|unsupported)|not found.{0,60}model|unknown model/i.test(m)) return 'Model Gemini yang cocok tidak tersedia untuk API key ini. Daftar model akan diperbarui otomatis; periksa akses Gemini API di Google AI Studio.';
+  if (/quota|rate.?limit|429/i.test(m)) return 'Kuota atau batas permintaan Gemini tercapai. Tunggu sebentar atau periksa kuota API key.';
+  if (/api.?key|permission|unauthori[sz]ed|403/i.test(m)) return 'API key tidak valid atau belum memiliki akses Gemini API. Periksa Menu > Atur > AI.';
+  return m.slice(0, 220);
+}
+function aiErrText(e){ return 'Gemini: ' + aiErrDetail(e); }
 function aiQueryDates(query){
   const q = String(query || '').toLowerCase(), td = today(), dates = new Set();
   if (/\b(kemarin|kemaren|yesterday)\b/.test(q)) dates.add(addDays(td, -1));
@@ -5364,7 +5425,7 @@ function setHTML(){
     <label for="a-v">Volume efek</label><input id="a-v" type="range" min="0" max="100" value="${Math.round(S.set.vol * 100)}" oninput="setVol(this.value)">
     <div class="row"><button class="btn sm" onclick="sfx('check')">Centang</button><button class="btn sm" onclick="sfx('unlock')">Buka node</button><button class="btn sm" onclick="sfx('seed')">SEED</button><button class="btn sm" onclick="sfx('level')">Level</button><button class="btn sm" onclick="sfx('hit')">Boss</button></div>
     <h3 class="cond">Notifikasi acara</h3><div class="muted small">Pengingat acara muncul selama aplikasi terbuka.</div><div class="row"><button class="btn" onclick="setNotif()">Pengingat: ${S.set.notif ? 'nyala' : 'mati'}</button></div>
-    <h3 class="cond">AI</h3><div class="muted small">Aplikasi memakai Gemini API. <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Buat API key gratis di Google AI Studio</a>. Kunci disimpan di browser perangkat ini dan tidak ikut diekspor. Jangan tempel kunci ke kode atau membagikannya. Kuota gratis mengikuti batas Google.</div>
+    <h3 class="cond">AI</h3><div class="muted small">Aplikasi memakai Gemini API dan otomatis memilih model yang mendukung generateContent, agar pergantian atau penghentian model tidak langsung memutus chat. <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Buat API key gratis di Google AI Studio</a>. Kunci disimpan di browser perangkat ini dan tidak ikut diekspor. Jangan tempel kunci ke kode atau membagikannya. Kuota gratis mengikuti batas Google.</div>
     <label for="ai-k">Gemini API key</label><input id="ai-k" type="password" autocomplete="off" value="${esc(AIKEY)}" placeholder="Tempel Gemini API key di sini" onchange="saveAIKey(this.value)">
     <h3 class="cond">Penyimpanan</h3><div class="muted">${KINDTXT[Store.kind]}</div><div class="muted" style="margin-top:4px">${STTXT[saveState]}</div>
     <div class="muted small" style="margin-top:4px">Ukuran data: ${fmtSize(sz)}${iz > 2 ? ', gambar ' + fmtSize(iz) : ''}. ${sz + iz > 3e6 ? 'Hampir penuh untuk batas browser, ekspor cadangan dan pertimbangkan merapikan data lama.' : 'Masih lega.'}</div>

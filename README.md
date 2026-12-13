@@ -4,7 +4,7 @@ Peta Misi is a static web app, and **Ruang Tulis** is its mobile-first notes and
 
 On Peta Misi, the map's add button offers progress nodes and text-only mind-map nodes. Text nodes support parent-child structure and visual links, but do not count toward progress, checks, or XP; free-form map annotations remain available separately.
 
-The map-side mascot Eriri can be dragged around the map and provides local reminders and conversational chat about progress, calendar, journals, finances, notes, and app settings. Eriri combines instant local answers with Gemini analysis when the Gemini API key is enabled; the relevant app snapshot is sent to Gemini only for the current AI chat request. The original vector avatar changes expression with the conversation, and reminder badges use a gold status color instead of red.
+The map-side mascot Eriri can be dragged around the map and provides local reminders and conversational chat about progress, calendar, journals, finances, notes, and app settings. Eriri combines instant local answers with Gemini analysis when the Gemini API key is enabled; the relevant app snapshot is sent to Gemini only for the current AI chat request. Gemini models are discovered from the API and refreshed automatically so retired model IDs do not break chat. The original vector avatar changes expression with the conversation, and reminder badges use a gold status color instead of red.
 
 ## Ruang Tulis
 

@@ -8,6 +8,8 @@ Open `notes/index.html` locally or visit `/peta-misi/notes/` on the deployed sit
 
 Features include rich-text formatting, headings, lists and checklists, quotes, code, tables, links and images; folders, tags, favorites, search, autosave, paper styles, font and cover color settings, dark mode, JSON backup/restore, Markdown export, and browser print-to-PDF.
 
+Fullscreen controls are available on Peta Misi and Ruang Tulis. Peta Misi uses the browser Fullscreen API where supported and falls back to an immersive focus view; Ruang Tulis uses the browser API and reports when the browser does not support it.
+
 ## Data and offline use
 
 - Notes and settings stay in this browser on this device. IndexedDB is preferred; localStorage is used if IndexedDB is unavailable. Data is not uploaded or synchronized.

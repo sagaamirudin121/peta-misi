@@ -59,7 +59,7 @@ main{flex:1;position:relative;min-height:0;overflow:hidden}
 .tbtn{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:21px;padding:0;display:flex;align-items:center;justify-content:center}
 .tbtn.pri{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
 .tbtn.on{border-color:var(--cyan);box-shadow:0 0 14px color-mix(in srgb,var(--cyan) 55%,transparent)}
-#exitFull{display:none;position:absolute;left:10px;top:44px;z-index:5;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--glass);font-size:12px}
+#exitFull{display:none;position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:20;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--glass);font-size:12px}
 #app.full #exitFull{display:block}
 /* sheet */
 #sheet{position:absolute;left:0;right:0;bottom:0;max-height:72%;overflow:auto;background:var(--panel);border-top:2px solid var(--accent);border-radius:18px 18px 0 0;padding:10px 16px 18px;z-index:5;transform:translateY(110%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
@@ -513,6 +513,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <button class="chip" id="coinChip" onclick="showTab('menu','shop')">🪙 0</button>
       <button class="chip" onclick="showTab('menu','stats')"><span id="streakChip">🔥 0</span><span id="sdot" role="img" aria-label="Status simpan" onclick="event.stopPropagation();showTab('menu','set')"></span></button>
     </div>
+    <button class="rbtn" id="fullscreenBtn" onclick="toggleFull()" aria-label="Masuk layar penuh" title="Layar penuh">⛶</button>
     <button class="rbtn" id="musicBtn" onclick="bgmToggle()" aria-label="Musik">🎵</button>
   </header>
   <div id="warn"></div>
@@ -530,7 +531,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <button class="tbtn" onclick="toolsMenu()" aria-label="Opsi peta lainnya">⋯</button>
       </div>
       <div id="linkHint" class="link-hint" hidden><span>🔗 Tarik dari satu node ke node lain</span><button onclick="toggleLinkMode()" aria-label="Selesai menyambungkan node">Selesai</button></div>
-      <button id="exitFull" onclick="toggleFull()">Keluar layar penuh</button>
       <div id="sheet"></div>
     </section>
     <section class="view" id="v-today"><div class="page" id="todayPage"></div></section>
@@ -539,6 +539,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <section class="view" id="v-menu"><div class="page" id="menuPage"></div></section>
     <section class="view" id="v-notes"><div class="page" id="studyPage"></div></section>
   </main>
+  <button id="exitFull" onclick="toggleFull()" aria-label="Keluar layar penuh">Keluar layar penuh</button>
   <div id="globalActions" aria-label="Aksi cepat">
     <button onclick="searchNodes()" aria-label="Cari node" title="Cari node">🔍</button>
     <button id="undoBtn" onclick="historyUndo()" aria-label="Urungkan perubahan" title="Urungkan">↶</button>
@@ -633,7 +634,7 @@ const PRESETS = {
 function presetSchema(key){ const p = PRESETS[key] || PRESETS.none; return p.f.map((f, i) => ({ id:'f' + i, t:f[0], ty:f[1], u:f[2] || '', o:f[3] ? f[3].split(',') : [] })); }
 
 /* ================= state ================= */
-let S = null, tab = 'map', sub = null, openId = null, catF = null, canSave = true, saveState = 'ok', armKey = null, armT = null;
+let S = null, tab = 'map', sub = null, openId = null, catF = null, canSave = true, saveState = 'ok', armKey = null, armT = null, fullFallback = false;
 let studyOpenId = null, studyFolder = 'Semua', studyQuery = '', studyPane = 'list', studySaveT = null, studyRange = null, studyAIContext = null, studySketchState = null, studyRecognition = null, studyDictationRange = null;
 let studySelectMode = false, studySelected = new Set();
 let mapDirty = true, zDirty = true;
@@ -2478,7 +2479,32 @@ function toggleEdit(){
   edit = !edit; mapDirty = true; closeModal(); toast(edit ? 'Mode geser: seret node untuk memindahkan, jepit dua jari (atau roda mouse) di node untuk mengubah ukurannya.' : 'Posisi tersimpan.');
 }
 function toggleOrbit(){ S.set.orbit = !S.set.orbit; if (S.set.orbit && !S.set.m3d) set3D(true); save(); closeModal(); toast(S.set.orbit ? 'Orbit otomatis nyala.' : 'Orbit otomatis mati.'); }
-function toggleFull(){ const a = $('#app'); a.classList.toggle('full'); setTimeout(() => { sizeMap(); recenter(false); }, 60); }
+function fullscreenChanged(){
+  const app = $('#app'), native = document.fullscreenElement === app;
+  if (native) { fullFallback = false; app.classList.add('full'); }
+  else if (!fullFallback) app.classList.remove('full');
+  const active = app.classList.contains('full'), button = $('#fullscreenBtn');
+  if (button) { button.setAttribute('aria-label', active ? 'Keluar layar penuh' : 'Masuk layar penuh'); button.title = active ? 'Keluar layar penuh' : 'Layar penuh'; }
+  setTimeout(() => { sizeMap(); recenter(false); }, 60);
+}
+async function toggleFull(){
+  const app = $('#app');
+  if (app.classList.contains('full')) {
+    if (document.fullscreenElement === app) {
+      try { await document.exitFullscreen(); } catch (error) { toast('Tidak bisa keluar dari layar penuh: ' + error.message); }
+    } else { fullFallback = false; app.classList.remove('full'); fullscreenChanged(); }
+    return;
+  }
+  try {
+    if (!app.requestFullscreen) throw new Error('Fullscreen API tidak didukung browser ini.');
+    await app.requestFullscreen();
+    fullFallback = false;
+  } catch (error) {
+    fullFallback = true; app.classList.add('full'); fullscreenChanged();
+    toast('Mode layar penuh browser tidak tersedia; mode fokus diaktifkan.');
+  }
+}
+document.addEventListener('fullscreenchange', fullscreenChanged);
 function mapBounds(){
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   S.nodes.forEach(n => { const r = 37 * (n.sz || 1), fb = frameOf(n.fr).bot; x0 = Math.min(x0, n.x - r - 33); x1 = Math.max(x1, n.x + r + 33); y0 = Math.min(y0, n.y - r - 43); y1 = Math.max(y1, n.y + r * fb + 53); });

@@ -117,6 +117,7 @@ h1,h2,h3,p{margin-top:0}
   <header class="topbar">
     <div class="brand-mark" aria-hidden="true">✎</div>
     <div class="brand"><strong>Ruang Tulis</strong><span>Catatan & jurnal pribadi</span></div>
+    <button class="icon-btn fullscreen-btn" id="fullscreenToggle" aria-label="Masuk layar penuh" title="Layar penuh">⛶</button>
     <button class="icon-btn" id="themeToggle" aria-label="Ganti tema gelap">☾</button>
   </header>
   <main class="view" id="library">
@@ -139,6 +140,7 @@ h1,h2,h3,p{margin-top:0}
   <header class="editor-top">
     <button class="icon-btn" id="backBtn" aria-label="Kembali ke daftar">‹</button>
     <input class="editor-title" id="titleInput" maxlength="160" placeholder="Judul catatan" aria-label="Judul catatan">
+    <button class="icon-btn fullscreen-btn" id="editorFullscreenBtn" aria-label="Masuk layar penuh" title="Layar penuh">⛶</button>
     <button class="icon-btn" id="pinBtn" aria-label="Sematkan catatan">♡</button>
     <button class="icon-btn" id="deleteBtn" aria-label="Hapus catatan">⌫</button>
   </header>
@@ -186,6 +188,17 @@ const wordCount = text => (String(text || '').trim().match(/\S+/g) || []).length
 const escapeHTML = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const noteById = id => notes.find(n => n.id === id);
 function toast(message){ const el=$('#toast'); el.textContent=message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2600); }
+function syncFullscreenButtons(){
+  const active=!!document.fullscreenElement;
+  $$('.fullscreen-btn').forEach(button=>{button.textContent=active?'×':'⛶';button.setAttribute('aria-label',active?'Keluar layar penuh':'Masuk layar penuh');button.title=active?'Keluar layar penuh':'Layar penuh';});
+}
+async function toggleFullscreen(){
+  try{
+    if(document.fullscreenElement){await document.exitFullscreen();return;}
+    if(!document.documentElement.requestFullscreen){toast('Browser ini tidak mendukung layar penuh.');return;}
+    await document.documentElement.requestFullscreen();
+  }catch(error){toast('Layar penuh gagal: '+error.message);}
+}
 function setStatus(text){ const el=$('#saveStatus'); if(el) el.textContent=text; }
 function safeColor(value, fallback='#8ca99a'){ return /^#[0-9a-f]{6}$/i.test(String(value||'')) ? String(value).toLowerCase() : fallback; }
 function normalizeFolders(value){
@@ -519,6 +532,9 @@ function toggleTheme(){
   persistMeta().then(()=>{if(view==='settings')renderLibrary();}).catch(error=>toast('Tema gagal disimpan: '+error.message));
 }
 function attachEvents(){
+  $('#fullscreenToggle').addEventListener('click',toggleFullscreen);
+  $('#editorFullscreenBtn').addEventListener('click',toggleFullscreen);
+  document.addEventListener('fullscreenchange',syncFullscreenButtons);
   $('#themeToggle').addEventListener('click',toggleTheme);
   $('#addNoteBtn').addEventListener('click',()=>createNote('blank',view==='journal'?'journal':'note'));
   $('#addFolderBtn').addEventListener('click',createFolder);
@@ -559,7 +575,7 @@ function attachEvents(){
   window.addEventListener('beforeunload',()=>{if(saveTimer)saveCurrent();});
 }
 async function start(){
-  attachEvents();await loadData();
+  attachEvents();syncFullscreenButtons();await loadData();
   if('serviceWorker'in navigator && location.protocol!=='file:'){
     navigator.serviceWorker.register('./sw.js').then(()=>{}).catch(error=>{console.warn('Offline cache unavailable:',error);});
   }

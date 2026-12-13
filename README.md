@@ -4,7 +4,7 @@ Peta Misi is a static web app, and **Ruang Tulis** is its mobile-first notes and
 
 ## Ruang Tulis
 
-Open `notes/index.html` locally or visit `/peta-misi/notes/` on the deployed site. Open Peta Misi's **Catatan** tab and tap the Ruang Tulis & Jurnal card to open it. Use the bottom navigation to switch between notes, journal entries, search, and data settings. Create a note from a template or the + button; use the editor toolbar and paper controls to format and personalize it.
+Open `notes/index.html` locally or visit `/peta-misi/notes/` on the deployed site. Use the bottom navigation to switch between notes, journal entries, search, and data settings. Create a note from a template or the + button; use the editor toolbar and paper controls to format and personalize it.
 
 Features include rich-text formatting, headings, lists and checklists, quotes, code, tables, links and images; folders, tags, favorites, search, autosave, paper styles, font and cover color settings, dark mode, JSON backup/restore, Markdown export, and browser print-to-PDF.
 

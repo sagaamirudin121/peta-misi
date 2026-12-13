@@ -68,7 +68,7 @@ main{flex:1;position:relative;min-height:0;overflow:hidden}
 #mascotToggle svg{display:block;width:100%;height:100%}
 .mascot-avatar .face-expression{display:none}
 .mascot-avatar[data-expression="neutral"] .expr-neutral,.mascot-avatar[data-expression="happy"] .expr-happy,.mascot-avatar[data-expression="angry"] .expr-angry,.mascot-avatar[data-expression="sad"] .expr-sad,.mascot-avatar[data-expression="jealous"] .expr-jealous{display:inline}
-#mascotBadge{position:absolute;right:-2px;top:-2px;min-width:20px;height:20px;padding:0 5px;border:2px solid var(--panel);border-radius:12px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;line-height:16px}
+#mascotBadge{position:absolute;right:-2px;top:-2px;min-width:20px;height:20px;padding:0 5px;border:2px solid var(--panel);border-radius:12px;background:var(--gold);color:#181818;font-size:11px;font-weight:800;line-height:16px}
 #mascotPanel{position:absolute;right:0;bottom:66px;width:min(360px,calc(100vw - 92px));height:min(440px,calc(100vh - 290px));min-height:min(290px,calc(100vh - 290px));display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:0 12px 35px rgba(0,0,0,.38);overflow:hidden}
 #mascotPanel[hidden]{display:none}
 .mascot-head{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 15%,var(--panel)),var(--panel))}
@@ -1569,7 +1569,7 @@ function insights(){
 }
 /* ================= maskot lokal ================= */
 let mascotMessages = [];
-let mascotExpression = 'neutral', mascotDrag = null, mascotSkipClick = false;
+let mascotExpression = 'neutral', mascotDrag = null, mascotSkipClick = false, mascotGeminiEnabled = true, mascotBusy = false;
 const mascotExpressionNames = { neutral:'biasa', happy:'senang', angry:'kesal', sad:'sedih', jealous:'cemburu' };
 function mascotSetExpression(expression){
   mascotExpression = Object.prototype.hasOwnProperty.call(mascotExpressionNames, expression) ? expression : 'neutral';
@@ -1725,14 +1725,48 @@ function mascotExpressionFor(input){
   if (/(makasih|terima kasih|berhasil|keren|akhirnya|sudah selesai|mantap)/.test(q)) return 'happy';
   return 'neutral';
 }
+function mascotGeminiStatus(){
+  if (!mascotGeminiEnabled) return 'Gemini mati · jawab lokal';
+  if (!AIKEY) return 'Gemini belum tersambung';
+  return 'Gemini aktif · data lokal dikirim saat kamu bertanya';
+}
+function mascotToggleGemini(){
+  if (!AIKEY) {
+    toast('Tambahkan Gemini API key di Menu → Atur → AI.');
+    closeModal();
+    showTab('menu','set');
+    return;
+  }
+  mascotGeminiEnabled = !mascotGeminiEnabled;
+  mascotSetExpression(mascotGeminiEnabled ? 'happy' : 'neutral');
+  mascotMessages.push({ role:'bot', text:mascotGeminiEnabled ? 'Gemini nyala. Sekarang aku bisa menganalisis penyimpanan lokalmu, tapi tetap pakai konteks yang relevan.' : 'Mode Gemini dimatikan. Aku lanjut menjawab dari perhitungan lokal saja.' });
+  mascotRender();
+  toast(mascotGeminiEnabled ? 'Eriri terhubung ke Gemini.' : 'Eriri memakai jawaban lokal.');
+}
+function mascotGeminiContext(text){
+  return aiFullContext(text).slice(0, 65000);
+}
+async function mascotGeminiAsk(text){
+  const system = `Kamu adalah Eriri, maskot digital tsundere yang hangat dan interaktif di Peta Misi.
+Gunakan konteks penyimpanan aplikasi sebagai fakta. Jangan mengarang data, referensi, atau peristiwa.
+Bedakan fakta dari saran. Jawab dalam bahasa yang sama dengan pengguna, singkat tapi berguna.
+Sebutkan prioritas konkret, dan hindari menyebut bahwa data dikirim ke Gemini kecuali pengguna menanyakannya.
+Nama pengguna diambil dari konteks; panggil dengan nama bila wajar.`;
+  const context = mascotGeminiContext(text);
+  const history = mascotMessages.slice(-12).filter(m => m.role === 'user' || m.role === 'bot')
+    .filter(m => !/sedang membaca penyimpanan lokalmu/.test(m.text))
+    .map(m => ({ role:m.role === 'user' ? 'user' : 'assistant', content:m.text }));
+  const prompt = `PERTANYAAN PENGGUNA:\n${text}\n\nKONTEKS APLIKASI PENGGUNA:\n${context}`;
+  return aiCall(system, [...history, { role:'user', content:prompt }]);
+}
 function mascotRender(){
   const panel = $('#mascotPanel'); if (!panel) return;
   const svg = $('#mascotToggle .mascot-avatar').outerHTML
     .replaceAll('eririHair', 'eririHairChat').replaceAll('eririCoat', 'eririCoatChat').replaceAll('eririEye', 'eririEyeChat');
-  panel.innerHTML = `<div class="mascot-head">${svg}<div class="mascot-title"><b>Eriri <span class="small">✦</span></b><small>Maskot digital · konteks lokal, tidak dikirim ke Gemini</small></div><button onclick="toggleMascot(false)" aria-label="Tutup chat">×</button></div>
+  panel.innerHTML = `<div class="mascot-head">${svg}<div class="mascot-title"><b>Eriri <span class="small">✦</span></b><small id="mascotAIStatus">${esc(mascotGeminiStatus())}</small></div><button onclick="toggleMascot(false)" aria-label="Tutup chat">×</button></div>
     <div id="mascotMessages" role="log" aria-live="polite">${mascotMessages.map(m => `<div class="mascot-msg ${m.role}">${esc(m.text)}</div>`).join('')}</div>
-    <div class="mascot-quick"><button onclick="mascotAsk('Apa yang belum selesai?')">Yang belum selesai</button><button onclick="mascotAsk('Ringkas keuanganku')">Keuangan</button><button onclick="mascotAsk('Agenda minggu ini')">Agenda</button><button onclick="mascotAsk('Pengaturan latarku')">Latar</button></div>
-    <form class="mascot-compose" onsubmit="mascotSend(event)"><input id="mascotInput" maxlength="400" autocomplete="off" placeholder="Tanya Eriri tentang datamu…" aria-label="Pesan untuk Eriri"><button type="submit" aria-label="Kirim pesan">➤</button></form>`;
+    <div class="mascot-quick"><button onclick="mascotAsk('Apa yang belum selesai?')">Yang belum selesai</button><button onclick="mascotAsk('Ringkas keuanganku')">Keuangan</button><button onclick="mascotAsk('Agenda minggu ini')">Agenda</button><button onclick="mascotAsk('Pengaturan latarku')">Latar</button><button onclick="mascotToggleGemini()">${mascotGeminiEnabled ? '🤖 Gemini aktif' : '🤖 Gemini mati'}</button></div>
+    <form class="mascot-compose" onsubmit="mascotSend(event)"><input id="mascotInput" maxlength="400" autocomplete="off" placeholder="${mascotGeminiEnabled ? 'Tanya Eriri + Gemini…' : 'Tanya Eriri lokal…'}" aria-label="Pesan untuk Eriri"><button type="submit" aria-label="Kirim pesan" ${mascotBusy ? 'disabled' : ''}>${mascotBusy ? '…' : '➤'}</button></form>`;
   const messages = $('#mascotMessages'); if (messages) messages.scrollTop = messages.scrollHeight;
   mascotPlacePanel();
 }
@@ -1747,10 +1781,29 @@ function toggleMascot(force){
 }
 function mascotAsk(text){ mascotProcess(text); }
 function mascotSend(e){ e.preventDefault(); const input = $('#mascotInput'); if (input) mascotProcess(input.value); }
-function mascotProcess(text){
+async function mascotProcess(text){
   text = String(text || '').trim().slice(0, 400); if (!text) return;
+  if (mascotBusy) return;
   mascotSetExpression(mascotExpressionFor(text));
-  mascotMessages.push({ role:'user', text }, { role:'bot', text:mascotReply(text) });
+  mascotMessages.push({ role:'user', text });
+  if (mascotGeminiEnabled && AIKEY) {
+    mascotBusy = true;
+    mascotMessages.push({ role:'bot', text:'Eriri sedang membaca penyimpanan lokalmu dan menyusun jawaban…' });
+    mascotRender();
+    try {
+      const answer = await mascotGeminiAsk(text);
+      mascotMessages[mascotMessages.length - 1] = { role:'bot', text:answer.slice(0, 8000) };
+      mascotSetExpression(mascotExpressionFor(answer));
+    } catch (e) {
+      const detail = e && e.message ? String(e.message).slice(0, 220) : 'Gemini tidak tersedia.';
+      mascotMessages[mascotMessages.length - 1] = { role:'bot', text:`Jawaban lokal dulu: ${mascotReply(text)}\n\nGemini gagal: ${detail}` };
+      mascotSetExpression('sad');
+    } finally {
+      mascotBusy = false;
+    }
+  } else {
+    mascotMessages.push({ role:'bot', text:mascotReply(text) });
+  }
   mascotMessages = mascotMessages.slice(-30); mascotRender();
 }
 /* ================= audio: efek suara ================= */
@@ -5000,23 +5053,36 @@ let AIKEY = '', aiSeg = 'coach', aiMsgs = [], aiBusy = false, aiFin = false, aiF
 async function loadAI(){ try { AIKEY = (await Store.get(KEYAI)) || ''; } catch (e) { AIKEY = ''; } }
 async function aiCall(system, messages, mediaParts = []){
   if (!AIKEY) throw new Error('Tambahkan Gemini API key di Menu > Atur, bagian AI.');
-  const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 120000);
-  try {
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json', 'x-goog-api-key':AIKEY },
-      signal:ctrl.signal,
-      body:JSON.stringify({
-        systemInstruction:{ parts:[{ text:system }] },
-        contents:messages.map((m, i) => ({ role:m.role === 'assistant' ? 'model' : 'user', parts:[{ text:m.content }, ...(i === messages.length - 1 ? mediaParts : [])] })),
-        generationConfig:{ maxOutputTokens:2000 }
-      })
-    });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error && d.error.message ? d.error.message : 'HTTP ' + r.status);
-    const txt = (d.candidates || []).flatMap(c => c.content && c.content.parts || []).filter(b => typeof b.text === 'string').map(b => b.text).join('\n').trim();
-    if (!txt) throw new Error('kosong'); return txt;
-  } finally { clearTimeout(to); }
+  const models = ['gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+  let lastError = null;
+  for (const model of models) {
+    const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 120000);
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json', 'x-goog-api-key':AIKEY },
+        signal:ctrl.signal,
+        body:JSON.stringify({
+          systemInstruction:{ parts:[{ text:system }] },
+          contents:messages.map((m, i) => ({ role:m.role === 'assistant' ? 'model' : 'user', parts:[{ text:m.content }, ...(i === messages.length - 1 ? mediaParts : [])] })),
+          generationConfig:{ maxOutputTokens:2000 }
+        })
+      });
+      const d = await r.json();
+      if (!r.ok) {
+        lastError = new Error(d.error && d.error.message ? d.error.message : 'HTTP ' + r.status);
+        continue;
+      }
+      const txt = (d.candidates || []).flatMap(c => c.content && c.content.parts || []).filter(b => typeof b.text === 'string').map(b => b.text).join('\n').trim();
+      if (!txt) { lastError = new Error('Gemini mengirim jawaban kosong'); continue; }
+      return txt;
+    } catch (e) {
+      lastError = e;
+    } finally {
+      clearTimeout(to);
+    }
+  }
+  throw lastError || new Error('Gemini tidak tersedia.');
 }
 function aiFileMime(file){
   const allowed = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'text/plain', 'text/csv'];
@@ -5322,7 +5388,7 @@ async function setNotif(){
   if (!S.set.notif) { try { if (window.Notification && Notification.permission !== 'granted') { const p = await Notification.requestPermission(); if (p !== 'granted') { toast('Izin notifikasi ditolak. Pengingat tetap muncul sebagai pesan di layar.'); } } } catch (e) {} }
   S.set.notif = !S.set.notif; save(); renderMenu();
 }
-async function saveAIKey(v){ const key = v.trim(); if (!(await Store.set(KEYAI, key))) { toast('Gagal menyimpan kunci. Periksa penyimpanan browser.'); return; } AIKEY = key; toast(AIKEY ? 'Gemini API key disimpan di perangkat ini.' : 'Kunci dihapus.'); }
+async function saveAIKey(v){ const key = v.trim(); if (!(await Store.set(KEYAI, key))) { toast('Gagal menyimpan kunci. Periksa penyimpanan browser.'); return; } AIKEY = key; if (AIKEY) mascotGeminiEnabled = true; if (!$('#mascotPanel')?.hidden) mascotRender(); toast(AIKEY ? 'Gemini API key disimpan di perangkat ini.' : 'Kunci dihapus.'); }
 async function saveNowBtn(){ dirty = true; imgDirty = true; await flush(); renderMenu(); toast(saveState === 'gagal' ? 'Gagal menyimpan.' : 'Tersimpan.'); }
 async function retryRead(){
   try { const t = await Store.get(KEY); if (t) S = normalize(JSON.parse(t)); canSave = true; $('#warn').classList.remove('on'); refresh(); toast('Data terbaca ulang.'); }

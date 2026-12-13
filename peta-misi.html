@@ -62,6 +62,25 @@ main{flex:1;position:relative;min-height:0;overflow:hidden}
 #sheet{position:absolute;left:0;right:0;bottom:0;max-height:72%;overflow:auto;background:var(--panel);border-top:2px solid var(--accent);border-radius:18px 18px 0 0;padding:10px 16px 18px;z-index:5;transform:translateY(110%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
 #sheet.open{transform:none;visibility:visible;transition:transform .22s ease}
 .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 10px}
+#mascotDock{position:absolute;right:66px;bottom:12px;z-index:7;display:flex;align-items:flex-end;flex-direction:column;gap:8px}
+#mascotToggle{position:relative;width:58px;height:58px;padding:0;border:2px solid var(--accent);border-radius:50%;background:var(--panel);box-shadow:0 6px 20px rgba(0,0,0,.35);overflow:hidden}
+#mascotToggle svg{display:block;width:100%;height:100%}
+#mascotBadge{position:absolute;right:-2px;top:-2px;min-width:20px;height:20px;padding:0 5px;border:2px solid var(--panel);border-radius:12px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;line-height:16px}
+#mascotPanel{width:min(360px,calc(100vw - 92px));height:min(440px,calc(100vh - 290px));min-height:min(290px,calc(100vh - 290px));display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:0 12px 35px rgba(0,0,0,.38);overflow:hidden}
+#mascotPanel[hidden]{display:none}
+.mascot-head{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 15%,var(--panel)),var(--panel))}
+.mascot-head svg{width:42px;height:42px;flex:none;border:1px solid var(--line);border-radius:50%;background:var(--bg2)}
+.mascot-title{flex:1;min-width:0}.mascot-title b{display:block}.mascot-title small{color:var(--mute);font-size:11px}
+.mascot-head button{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:var(--bg2)}
+#mascotMessages{flex:1;min-height:0;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.mascot-msg{max-width:92%;padding:9px 11px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);font-size:13px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.mascot-msg.user{align-self:flex-end;background:color-mix(in srgb,var(--cyan) 13%,var(--panel));border-color:color-mix(in srgb,var(--cyan) 45%,var(--line))}
+.mascot-msg.bot{align-self:flex-start}
+.mascot-quick{display:flex;gap:6px;overflow-x:auto;padding:0 10px 8px;scrollbar-width:none}
+.mascot-quick button{flex:none;padding:6px 9px;border:1px solid var(--line);border-radius:999px;background:var(--bg2);font-size:11px;white-space:nowrap}
+.mascot-compose{display:flex;gap:7px;padding:9px;border-top:1px solid var(--line)}
+.mascot-compose input{min-width:0;flex:1;height:42px;padding:8px 11px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.mascot-compose button{width:44px;border:0;border-radius:12px;background:var(--accent);color:var(--onaccent);font-weight:800}
 .shead{display:flex;gap:12px;align-items:center;margin-bottom:8px}
 .av{width:56px;height:56px;border-radius:50%;border:3px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:27px;background:var(--bg2);flex:none;overflow:hidden}
 .av img,.tav img,.orb img{width:100%;height:100%;object-fit:cover;display:block}
@@ -101,6 +120,7 @@ main{flex:1;position:relative;min-height:0;overflow:hidden}
 #globalActions{flex:none;display:flex;align-items:center;gap:7px;padding:6px 12px;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);position:relative;z-index:6}
 #globalActions button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(8px);font-size:19px;padding:0}
 #globalActions button:disabled{opacity:.42;cursor:default}
+#globalActions #editBtn.on{border-color:var(--cyan);color:var(--cyan);background:color-mix(in srgb,var(--cyan) 16%,var(--glass))}
 /* menu tiles */
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 .tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:104px;padding:12px 4px;border:0;border-left:3px solid var(--cyan);background:linear-gradient(160deg,color-mix(in srgb,var(--panel) 85%,var(--cyan)),var(--panel));color:var(--ink);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));font-size:13px}
@@ -528,6 +548,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       </div>
       <div id="linkHint" class="link-hint" hidden><span>🔗 Tarik dari satu node ke node lain</span><button onclick="toggleLinkMode()" aria-label="Selesai menyambungkan node">Selesai</button></div>
       <div id="sheet"></div>
+      <div id="mascotDock">
+        <div id="mascotPanel" hidden></div>
+        <button id="mascotToggle" onclick="toggleMascot()" aria-label="Buka chat dengan Aira" title="Aira · asisten lokal">
+          <svg viewBox="0 0 80 80" role="img" aria-label="Maskot Aira, karakter anime berambut ponytail">
+            <defs><linearGradient id="airaHair" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#29345d"/><stop offset="1" stop-color="#11182c"/></linearGradient><linearGradient id="airaCoat" x1="0" x2="1"><stop stop-color="#ff7188"/><stop offset="1" stop-color="#b83d66"/></linearGradient></defs>
+            <path d="M56 17c13-9 22-2 17 10-3 7-8 9-11 17l-9-5 3-22Z" fill="url(#airaHair)" stroke="#7186c5" stroke-width="2"/>
+            <path d="M18 80c1-17 10-25 22-25s22 8 23 25" fill="url(#airaCoat)"/>
+            <path d="M21 36c0-17 8-27 21-27 12 0 20 9 20 26v12H21V36Z" fill="url(#airaHair)" stroke="#7186c5" stroke-width="2"/>
+            <ellipse cx="41" cy="38" rx="17" ry="20" fill="#ffd7c7"/>
+            <path d="M24 33c2-17 11-25 22-22 8 2 14 9 15 20-7-2-12-7-16-13-4 8-11 12-21 15Z" fill="url(#airaHair)"/>
+            <path d="m27 28 6-7 1 11-8 4m30-10-6-7-1 11 8 4" fill="url(#airaHair)"/>
+            <path d="M32 39q4-5 8 0m7 0q4-5 8 0" fill="none" stroke="#4b3550" stroke-width="2.4" stroke-linecap="round"/>
+            <ellipse cx="36" cy="40" rx="2" ry="3" fill="#5b83d4"/><ellipse cx="50" cy="40" rx="2" ry="3" fill="#5b83d4"/>
+            <path d="M39 49q4-3 8 0" fill="none" stroke="#bd6575" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M26 45q5 3 9 1m12 0q5 2 9-1" stroke="#ef8292" stroke-width="2" opacity=".8"/>
+            <path d="m54 20 6-5 6 7-6 5Z" fill="#ff7188" stroke="#ffd5df" stroke-width="1.5"/>
+          </svg>
+          <span id="mascotBadge" hidden></span>
+        </button>
+      </div>
     </section>
     <section class="view" id="v-today"><div class="page" id="todayPage"></div></section>
     <section class="view" id="v-cal"><div class="page" id="calPage"></div></section>
@@ -539,6 +579,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <button onclick="searchNodes()" aria-label="Cari node" title="Cari node">🔍</button>
     <button id="undoBtn" onclick="historyUndo()" aria-label="Urungkan perubahan" title="Urungkan">↶</button>
     <button id="redoBtn" onclick="historyRedo()" aria-label="Ulangi perubahan" title="Ulangi">↷</button>
+    <button id="editBtn" onclick="toggleEdit()" aria-label="Aktifkan mode seret" aria-pressed="false" title="Mode seret">✋</button>
   </div>
   <nav id="dock">
     <button class="on" data-tab="map" onclick="showTab('map')"><span class="ic">🗺️</span><span class="lab">Peta</span></button>
@@ -1487,6 +1528,106 @@ function insights(){
   const ev = upcoming(2).filter(x => x.e); if (ev.length) out.push({ i:'📅', t:'Acara dekat', d:ev.slice(0, 3).map(x => x.e.t + ' (' + fmtDate(x.d) + ')').join(', ') });
   if (!out.length) out.push({ i:'✨', t:'Semua terkendali', d:'Tidak ada peringatan. Pertahankan ritmemu.' });
   return out;
+}
+/* ================= maskot lokal ================= */
+let mascotMessages = [];
+function mascotFacts(){
+  const td = today(), cm = monthKey(td), month = monthStats(cm), snap = finSnap();
+  const active = S.nodes.filter(n => isOpen(n) && (!n.sd || n.sd <= td) && !nodeDoneAt(n));
+  const deadlines = active.filter(n => n.dl && n.dl <= addDays(td, 3)).sort((a, b) => a.dl.localeCompare(b.dl));
+  const todayEvents = eventsOn(td).filter(e => !evDone(e, td));
+  const journal = Object.entries(S.jr).filter(([, text]) => text.trim()).sort((a, b) => b[0].localeCompare(a[0]));
+  const bg = S.set.bg === 'kustom' ? mediaById(S.set.bgCustom) : BGS.find(x => x.k === S.set.bg);
+  return { td, active, deadlines, todayEvents, journal, month, snap, bg, overdue:overdueTodos(),
+    checkCount:checkedToday(), textCount:(S.textNodes || []).length, notes:S.study.notes.length };
+}
+function mascotReminderCount(){
+  const f = mascotFacts(), unchecked = f.active.filter(n => !n.log.includes(f.td)).length;
+  return f.overdue.length + f.deadlines.filter(n => n.dl <= f.td).length + unchecked;
+}
+function syncMascot(){
+  const b = $('#mascotBadge'), t = $('#mascotToggle'); if (!b || !t || !S) return;
+  const count = mascotReminderCount(); b.hidden = !count; b.textContent = count > 9 ? '9+' : String(count);
+  t.title = count ? `Aira · ${count} pengingat` : 'Aira · asisten lokal';
+  t.setAttribute('aria-label', count ? `Buka chat dengan Aira, ${count} pengingat` : 'Buka chat dengan Aira');
+}
+function mascotWelcome(){
+  const f = mascotFacts(), name = S.pilot || 'Pilot';
+  if (!f.active.length && !f.overdue.length && !f.todayEvents.length) return `Hmph, ${name}, semuanya tampak cukup terkendali hari ini. Aku tetap di sini kalau kamu mau cek progres, jurnal, keuangan, agenda, atau pengaturan.`;
+  const parts = [];
+  if (f.active.length) parts.push(`${f.active.length} progres masih berjalan`);
+  if (f.overdue.length) parts.push(`${f.overdue.length} tugas kalender terlewat`);
+  if (f.todayEvents.length) parts.push(`${f.todayEvents.length} agenda belum ditandai selesai hari ini`);
+  return `Hei, ${name}. ${parts.join(', ')}. Bukan berarti aku khawatir, ya—tapi mau mulai dari yang mana?`;
+}
+function mascotOverview(f){
+  const j = f.journal[0], monthName = MON[+f.td.slice(5, 7) - 1];
+  const bgName = f.bg ? f.bg.name || f.bg.n || 'Latar kustom' : 'Otomatis';
+  return `Ringkasan lokalmu (${fmtLong(f.td)}):\n• Progres: ${f.active.length} node progres masih berjalan, ${checkedToday()} node dicentang hari ini; ${totalXP()} XP dan streak ${streaks().cur} hari.\n• Pengingat: ${f.overdue.length} tugas kalender terlewat, ${f.deadlines.length} tenggat dekat, ${f.todayEvents.length} agenda hari ini belum selesai.\n• Keuangan ${monthName}: pemasukan ${money(f.month.inc)}, pengeluaran ${money(f.month.exp)}, saldo dompet ${money(f.snap.total)}, dana tersimpan ${money(POTS.reduce((a, p) => a + f.snap.pot[p], 0))}; ${S.fin.tx.length} transaksi tercatat.\n• Jurnal: ${j ? `terakhir ${fmtDate(j[0])}` : 'belum ada entri'}, ${Object.values(S.jr).filter(x => x.trim()).length} hari tercatat.\n• Catatan belajar: ${f.notes}; node teks mind map: ${f.textCount}.\n• Pengaturan: latar ${bgName}, tema ${S.set.theme}, mode ${S.set.m3d ? '3D' : 'datar'}, musik ${S.set.bgmOn ? 'aktif' : 'mati'}, notifikasi ${S.set.notif ? 'aktif' : 'mati'}.`;
+}
+function mascotReply(input){
+  const q = input.toLowerCase(), f = mascotFacts(), name = S.pilot || 'Pilot';
+  const activeList = f.active.slice().sort((a, b) => (a.dl || '9999-99-99').localeCompare(b.dl || '9999-99-99')).slice(0, 5);
+  if (/^(hai|halo|helo|hi|pagi|siang|sore|malam|assalamualaikum)\b/.test(q)) return `Hai, ${name}! Hmph, aku bukan menunggu kamu kok. Aku bisa bantu cek progres, agenda, jurnal, keuangan, catatan, atau pengaturan.`;
+  if (/(uang|keuangan|saldo|transaksi|pengeluaran|pemasukan|tabungan|anggaran|budget|dana)/.test(q)) {
+    const cats = Object.entries(f.month.regCat).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${finCat(k).t} ${money(v)}`);
+    const accounts = S.fin.accs.map(a => `${a.t}: ${money(f.snap.acc[a.id] || 0)}`).join('; ');
+    const pots = POTS.map(k => `${S.fin.pots[k].t}: ${money(f.snap.pot[k])}`).join('; ');
+    return `Data bulan ini: pemasukan ${money(f.month.inc)}, pengeluaran ${money(f.month.exp)}, bersih ${money(f.month.net)}. Saldo keseluruhan ${money(f.snap.total)}; ${accounts || 'belum ada dompet'}. Dana: ${pots}. Pengeluaran terbesar: ${cats.join(', ') || 'belum ada transaksi pengeluaran'}. ${S.fin.hide ? 'Nominal disamarkan sesuai pengaturan privasimu.' : 'Tenang, hitungan ini dibaca langsung dari data perangkatmu.'}`;
+  }
+  if (/(jurnal|catatan harian|curhat|tulisan terakhir)/.test(q)) {
+    const j = f.journal[0];
+    if (!j) return `Belum ada jurnal yang tersimpan, ${name}. Kalau mau, tulis dulu di Hari ini atau Kalender. Aku tidak akan mengarang isinya.`;
+    return `Jurnal terakhirmu tanggal ${fmtLong(j[0])}:\n“${j[1].slice(0, 700)}${j[1].length > 700 ? '…' : ''}”`;
+  }
+  if (/(agenda|kalender|jadwal|acara|besok|tanggal)/.test(q) || (/hari ini/.test(q) && /(agenda|acara|jadwal)/.test(q))) {
+    const next = upcoming(7).filter(x => x.e && !evDone(x.e, x.d)).slice(0, 6);
+    const lines = next.map(x => `• ${x.d === f.td ? 'Hari ini' : fmtDate(x.d)}${x.e.tm ? ' ' + x.e.tm : ''}: ${x.e.t}`);
+    return `Sekarang ${fmtLong(f.td)}. ${f.checkCount ? `${f.checkCount} node sudah dicentang hari ini.` : 'Belum ada node yang dicentang hari ini.'}\n${lines.join('\n') || 'Tidak ada agenda kalender yang belum selesai dalam 7 hari ke depan.'}`;
+  }
+  if (/(latar|background|tema|pengaturan|setting|musik|notifikasi|mode 3d)/.test(q)) {
+    const bgName = f.bg ? f.bg.name || f.bg.n || 'Latar kustom' : 'Otomatis';
+    const custom = S.set.bg === 'kustom' && f.bg ? ` (${f.bg.kind === 'video' ? 'video' : 'gambar'} kustom)` : '';
+    return `Pengaturan yang terbaca: latar ${bgName}${custom}, tema ${S.set.theme} (tampilan saat ini ${document.documentElement.dataset.theme}), efek ${S.set.bgFx}, kecerahan ${S.set.bgBright}%, mode peta ${S.set.m3d ? '3D' : 'datar'}, orbit ${S.set.orbit ? 'aktif' : 'mati'}, musik ${S.set.bgmOn ? 'aktif' : 'mati'}, notifikasi ${S.set.notif ? 'aktif' : 'mati'}, label node ${S.set.labels ? 'aktif' : 'mati'}, peta mini ${S.set.mini ? 'aktif' : 'mati'}.`;
+  }
+  if (/(mood|suasana hati|perasaan)/.test(q)) {
+    const mood = S.mood[f.td], labels = ['😞 sangat berat', '😕 kurang baik', '😐 biasa', '🙂 baik', '😄 sangat baik'];
+    return mood ? `Check-in hari ini tercatat ${labels[mood - 1]}. ${S.jr[f.td] ? 'Jurnal hari ini juga sudah ditulis.' : 'Jurnal hari ini masih kosong.'}` : 'Kamu belum mengisi suasana hati hari ini. Kalau tidak ingin mencatatnya, tidak apa-apa.';
+  }
+  if (/(catatan belajar|catatan|notes)/.test(q)) return `Ada ${f.notes} catatan belajar dalam ${S.study.folders.length} folder (${S.study.folders.join(', ')}). Juga ada ${f.textCount} node teks di peta.`;
+  if (/(ringkasan|semua data|apa yang kamu tahu|apa saja yang kamu tahu|seluruh|semuanya)/.test(q)) return mascotOverview(f);
+  if (/(belum|tugas|progres|misi|target|selesai|lakukan|prioritas|harus|kerjakan)/.test(q)) {
+    const tasks = activeList.map(n => `• ${n.t}: ${dataProg(n) ? `${fmtNum(dataProg(n).sum)}/${fmtNum(dataProg(n).tg)} ${dataProg(n).f.u}` : `${nodeLogs(n).length}/${n.n} centang`}${n.dl ? ', tenggat ' + fmtDate(n.dl) : ''}`);
+    const late = f.overdue.slice(0, 3).map(e => `• Kalender terlewat: ${e.t} (${fmtDate(e.d)})`);
+    const soon = f.deadlines.slice(0, 3).map(n => `• Tenggat: ${n.t} (${fmtDate(n.dl)})`);
+    return `${f.checkCount ? `Kamu sudah mencentang ${f.checkCount} node hari ini.` : 'Belum ada centang node hari ini.'} ${activeList.length} progres masih terbuka:\n${tasks.join('\n') || '• Tidak ada node aktif yang tertunda.'}\n${late.concat(soon).join('\n') || 'Tidak ada tenggat mendesak yang kutemukan.'}`;
+  }
+  return `${mascotOverview(f)}\n\nTanya saja lebih spesifik—misalnya “apa yang belum selesai?”, “ringkas keuanganku”, “jurnal terakhir”, “agenda minggu ini”, atau “pengaturan latarku”. Hmph, datanya kubaca lokal saja.`;
+}
+function mascotRender(){
+  const panel = $('#mascotPanel'); if (!panel) return;
+  const svg = $('#mascotToggle').innerHTML.replace(/<span id="mascotBadge"[\s\S]*?<\/span>/, '');
+  const safeSvg = svg;
+  panel.innerHTML = `<div class="mascot-head">${safeSvg}<div class="mascot-title"><b>Aira <span class="small">✦</span></b><small>Maskot digital · konteks lokal, tidak dikirim ke Gemini</small></div><button onclick="toggleMascot(false)" aria-label="Tutup chat">×</button></div>
+    <div id="mascotMessages" role="log" aria-live="polite">${mascotMessages.map(m => `<div class="mascot-msg ${m.role}">${esc(m.text)}</div>`).join('')}</div>
+    <div class="mascot-quick"><button onclick="mascotAsk('Apa yang belum selesai?')">Yang belum selesai</button><button onclick="mascotAsk('Ringkas keuanganku')">Keuangan</button><button onclick="mascotAsk('Agenda minggu ini')">Agenda</button><button onclick="mascotAsk('Pengaturan latarku')">Latar</button></div>
+    <form class="mascot-compose" onsubmit="mascotSend(event)"><input id="mascotInput" maxlength="400" autocomplete="off" placeholder="Tanya Aira tentang datamu…" aria-label="Pesan untuk Aira"><button type="submit" aria-label="Kirim pesan">➤</button></form>`;
+  const messages = $('#mascotMessages'); if (messages) messages.scrollTop = messages.scrollHeight;
+}
+function toggleMascot(force){
+  const panel = $('#mascotPanel'), show = force === undefined ? panel.hidden : !!force;
+  panel.hidden = !show;
+  if (show) {
+    if (!mascotMessages.length) mascotMessages.push({ role:'bot', text:mascotWelcome() });
+    mascotRender(); setTimeout(() => $('#mascotInput') && $('#mascotInput').focus(), 50);
+  }
+}
+function mascotAsk(text){ mascotProcess(text); }
+function mascotSend(e){ e.preventDefault(); const input = $('#mascotInput'); if (input) mascotProcess(input.value); }
+function mascotProcess(text){
+  text = String(text || '').trim().slice(0, 400); if (!text) return;
+  mascotMessages.push({ role:'user', text }, { role:'bot', text:mascotReply(text) });
+  mascotMessages = mascotMessages.slice(-30); mascotRender();
 }
 /* ================= audio: efek suara ================= */
 let AC = null, master = null, sfxBus = null, bgmBus = null, NB = null;
@@ -2503,14 +2644,22 @@ function set3D(on, instant){
   else { cam.yaw = normAng(cam.yaw); camT.yaw = 0; camT.pitch = 0; camT.t3 = 0; cam.vy = cam.vp = 0; }
   if (instant) { cam.yaw = camT.yaw; cam.pitch = camT.pitch; cam.t3 = camT.t3; }
   const b = $('#b3d'); if (b) b.classList.toggle('on', !!on);
+  syncEditButton();
   mapDirty = true; recenter(!instant); save();
 }
 function toggle3D(){ set3D(!S.set.m3d); toast(S.set.m3d ? 'Mode 3D aktif: seret untuk memutar, jepit untuk zoom.' : 'Kembali ke mode datar.'); sfx('tap'); }
+function syncEditButton(){
+  const b = $('#editBtn'); if (!b) return;
+  b.hidden = tab !== 'map'; b.classList.toggle('on', edit);
+  b.setAttribute('aria-pressed', String(edit));
+  b.setAttribute('aria-label', edit ? 'Matikan mode seret' : 'Aktifkan mode seret');
+  b.title = edit ? 'Mode seret aktif' : 'Mode seret';
+}
 function toggleEdit(){
   if (!edit && linkMode) { linkMode = false; syncLinkUI(); }
   if (!edit && annMode) toggleAnn();
   if (!edit && S.set.m3d) set3D(false);
-  edit = !edit; mapDirty = true; closeModal(); toast(edit ? 'Mode geser: seret node untuk memindahkan, jepit dua jari (atau roda mouse) di node untuk mengubah ukurannya.' : 'Posisi tersimpan.');
+  edit = !edit; syncEditButton(); mapDirty = true; closeModal(); toast(edit ? 'Mode geser: seret node untuk memindahkan, jepit dua jari (atau roda mouse) di node untuk mengubah ukurannya.' : 'Posisi tersimpan.');
 }
 function toggleOrbit(){ S.set.orbit = !S.set.orbit; if (S.set.orbit && !S.set.m3d) set3D(true); save(); closeModal(); toast(S.set.orbit ? 'Orbit otomatis nyala.' : 'Orbit otomatis mati.'); }
 function fullscreenChanged(){
@@ -2720,14 +2869,29 @@ function drawLinkPreview(c, P){
   c.restore();
 }
 function drawMini(c){
-  const nodes = mapNodes();
-  MINI = null; if (!S.set.mini || nodes.length < 4 || openId) return;
-  const w = 84, h = 84, x = 10, y = MH - h - 10, xs = nodes.map(n => n.x), ys = nodes.map(n => n.y);
+  const nodes = mapNodes(), anns = annVisible() ? S.ann : [];
+  MINI = null; if (!S.set.mini || (!anns.length && nodes.length < 4) || openId) return;
+  const w = 84, h = 84, x = 10, y = MH - h - 10;
+  const boxes = anns.map(a => a.k === 'tx' ? annBox(a) : { x0:a.x - a.w, x1:a.x + a.w, y0:a.y - a.h, y1:a.y + a.h });
+  const xs = nodes.flatMap(n => [n.x]), ys = nodes.flatMap(n => [n.y]);
+  boxes.forEach(b => { xs.push(b.x0, b.x1); ys.push(b.y0, b.y1); });
   const x0 = Math.min(...xs) - 60, x1 = Math.max(...xs) + 60, y0 = Math.min(...ys) - 60, y1 = Math.max(...ys) + 60, sc = Math.min((w - 8) / (x1 - x0), (h - 8) / (y1 - y0));
   const ox = x + w / 2 - (x0 + x1) / 2 * sc, oy = y + h / 2 - (y0 + y1) / 2 * sc;
   c.globalAlpha = .82; c.fillStyle = COL.panel; c.strokeStyle = COL.line; c.lineWidth = 1; c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, 10) : c.rect(x, y, w, h); c.fill(); c.stroke(); c.globalAlpha = 1;
   c.strokeStyle = COL.lock; c.lineWidth = 1; nodes.forEach(n => { const p = n.p && find(n.p); if (p) { c.beginPath(); c.moveTo(ox + p.x * sc, oy + p.y * sc); c.lineTo(ox + n.x * sc, oy + n.y * sc); c.stroke(); } });
   if (S.links && S.links.length) { c.save(); c.strokeStyle = COL.cyan; c.lineWidth = 1.4; c.setLineDash([3, 2]); S.links.forEach(l => { const a = find(l.a), b = find(l.b); if (a && b) { c.beginPath(); c.moveTo(ox + a.x * sc, oy + a.y * sc); c.lineTo(ox + b.x * sc, oy + b.y * sc); c.stroke(); } }); c.restore(); }
+  anns.forEach(a => {
+    c.save(); c.strokeStyle = a.c; c.fillStyle = a.c; c.lineWidth = 1.4; c.globalAlpha = .95;
+    if (a.k === 'tx') { c.beginPath(); c.arc(ox + a.x * sc, oy + a.y * sc, 2.2, 0, 6.283); c.fill(); }
+    else if (a.k === 'el') { c.beginPath(); c.ellipse(ox + a.x * sc, oy + a.y * sc, Math.max(1.2, a.w * sc), Math.max(1.2, a.h * sc), 0, 0, 6.283); c.stroke(); }
+    else if (a.k === 'rc') c.strokeRect(ox + (a.x - a.w) * sc, oy + (a.y - a.h) * sc, Math.max(2, 2 * a.w * sc), Math.max(2, 2 * a.h * sc));
+    else if (a.pts && a.pts.length > 1) {
+      c.beginPath(); c.moveTo(ox + (a.x + a.pts[0][0]) * sc, oy + (a.y + a.pts[0][1]) * sc);
+      a.pts.slice(1).forEach(p => c.lineTo(ox + (a.x + p[0]) * sc, oy + (a.y + p[1]) * sc));
+      if (a.cl) c.closePath(); c.stroke();
+    }
+    c.restore();
+  });
   nodes.forEach(n => { c.fillStyle = n.textNode ? n.c : status(n) === 'locked' ? COL.lock : catOf(n.cat).c; c.beginPath(); c.arc(ox + n.x * sc, oy + n.y * sc, 2.6, 0, 6.283); c.fill(); });
   if (cam.t3 < .3) { const vx0 = (0 - MW / 2 - cam.x) / cam.k, vx1 = (MW - MW / 2 - cam.x) / cam.k, vy0 = (0 - MH / 2 - cam.y) / cam.k, vy1 = (MH - MH / 2 - cam.y) / cam.k; c.strokeStyle = COL.accent; c.lineWidth = 1.5; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.strokeRect(ox + vx0 * sc, oy + vy0 * sc, (vx1 - vx0) * sc, (vy1 - vy0) * sc); c.restore(); }
   MINI = { x, y, w, h, ox, oy, sc };
@@ -2735,7 +2899,7 @@ function drawMini(c){
 function drawMap(now){
   const c = mx; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, MW, MH);
   const nodes = mapNodes();
-  if (!nodes.length) { hitList = []; if (S.ann.length) { drawGrid(c); drawAnnShapes(c); drawAnnLabels(c); } if (!annMode) { c.fillStyle = COL.mute; c.font = '15px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('Belum ada node. Ketuk ➕ untuk membuat yang pertama.', MW / 2, MH / 2); } return; }
+  if (!nodes.length) { hitList = []; if (S.ann.length) { drawGrid(c); drawAnnShapes(c); drawAnnLabels(c); } if (!annMode) { c.fillStyle = COL.mute; c.font = '15px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('Belum ada node. Ketuk ➕ untuk membuat yang pertama.', MW / 2, MH / 2); } drawMini(c); return; }
   drawGrid(c); if (cam.t3 > .05) drawDust(c);
   drawAnnShapes(c);
   const P = new Map(); nodes.forEach(n => P.set(n.id, proj(n.x, n.y, ZM.get(n.id) || 0)));
@@ -2895,7 +3059,7 @@ function toggleAnn(){
   if (modalOn()) closeModal();
   if (!annMode && linkMode) { linkMode = false; syncLinkUI(); }
   annMode = !annMode; annDraft = null; annSel = null;
-  if (annMode) { if (S.set.m3d) set3D(false, true); edit = false; closeSheet(); if (S.set.annOn === false) S.set.annOn = true; if (tab !== 'map') showTab('map'); toast('Mode anotasi: seret untuk melingkari, ketuk anotasi untuk memberi nama. Dua jari untuk geser dan zoom.'); }
+  if (annMode) { if (S.set.m3d) set3D(false, true); edit = false; syncEditButton(); closeSheet(); if (S.set.annOn === false) S.set.annOn = true; if (tab !== 'map') showTab('map'); toast('Mode anotasi: seret untuk melingkari, ketuk anotasi untuk memberi nama. Dua jari untuk geser dan zoom.'); }
   else toast(S.ann.length ? 'Anotasi tersimpan.' : 'Mode anotasi selesai.');
   $('#v-map').classList.toggle('ann', annMode); const b = $('#bAnn'); if (b) b.classList.toggle('on', annMode);
   renderAnnBar(); save(); mapDirty = true; sfx('tap');
@@ -2953,7 +3117,7 @@ function toggleLinkMode(){
   if (!linkMode) {
     if (tab !== 'map') showTab('map');
     if (annMode) toggleAnn();
-    if (edit) edit = false;
+    if (edit) { edit = false; syncEditButton(); }
     closeSheet(); linkMode = true;
     toast('Tarik dari node pertama lalu lepaskan di node tujuan.');
   } else {
@@ -3103,7 +3267,6 @@ function toolsMenu(){
     ${b('🔗', 'Sambungkan node dengan jari' + (linkMode ? ' (nyala)' : ''), 'closeModal();toggleLinkMode()', linkMode)}
     ${b('╌', 'Kelola relasi visual (' + S.links.length + ')', 'linkManager()')}
     ${b('✏️', 'Anotasi: lingkari dan beri nama area' + (annMode ? ' (nyala)' : ''), 'toggleAnn()', annMode)}
-    ${b('✋', 'Mode geser dan ubah ukuran node ' + (edit ? '(nyala)' : '(mati)'), 'toggleEdit()', edit)}
     ${b('🎨', 'Warna garis penghubung', 'edgeMenu()')}
     ${b('🧭', 'Rapikan susunan peta', 'tidyMenu()')}
     ${b('🔄', 'Orbit otomatis 3D ' + (S.set.orbit ? '(nyala)' : '(mati)'), 'toggleOrbit()', S.set.orbit)}
@@ -5596,7 +5759,7 @@ function showTab(t, s){
 }
 function refresh(){
   if (!S) return;
-  renderHUD(); renderMusicBtn();
+  renderHUD(); renderMusicBtn(); syncEditButton(); syncMascot();
   if (openId && !find(openId)) closeSheet();
   mapDirty = true; zDirty = true;
   if (tab === 'map' && openId && $('#sheet').classList.contains('open')) fillSheet(openId);

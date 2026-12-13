@@ -4,6 +4,8 @@ Peta Misi is a static web app, and **Ruang Tulis** is its mobile-first notes and
 
 On Peta Misi, the map's add button offers progress nodes and text-only mind-map nodes. Text nodes support parent-child structure and visual links, but do not count toward progress, checks, or XP; free-form map annotations remain available separately.
 
+The map-side mascot Aira provides local reminders and chat about progress, calendar, journals, finances, notes, and app settings. Its replies are generated in the browser; app data is not sent to Gemini.
+
 ## Ruang Tulis
 
 Open `notes/index.html` locally or visit `/peta-misi/notes/` on the deployed site. Use the bottom navigation to switch between notes, journal entries, search, and data settings. Create a note from a template or the + button; use the editor toolbar and paper controls to format and personalize it.

@@ -62,11 +62,14 @@ main{flex:1;position:relative;min-height:0;overflow:hidden}
 #sheet{position:absolute;left:0;right:0;bottom:0;max-height:72%;overflow:auto;background:var(--panel);border-top:2px solid var(--accent);border-radius:18px 18px 0 0;padding:10px 16px 18px;z-index:5;transform:translateY(110%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
 #sheet.open{transform:none;visibility:visible;transition:transform .22s ease}
 .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 10px}
-#mascotDock{position:absolute;right:66px;bottom:12px;z-index:7;display:flex;align-items:flex-end;flex-direction:column;gap:8px}
-#mascotToggle{position:relative;width:58px;height:58px;padding:0;border:2px solid var(--accent);border-radius:50%;background:var(--panel);box-shadow:0 6px 20px rgba(0,0,0,.35);overflow:hidden}
+#mascotDock{position:absolute;right:66px;bottom:12px;z-index:7;width:58px;height:58px}
+#mascotToggle{position:relative;width:58px;height:58px;padding:0;border:2px solid var(--accent);border-radius:50%;background:var(--panel);box-shadow:0 6px 20px rgba(0,0,0,.35);overflow:hidden;touch-action:none;cursor:grab}
+#mascotToggle.dragging{cursor:grabbing}
 #mascotToggle svg{display:block;width:100%;height:100%}
+.mascot-avatar .face-expression{display:none}
+.mascot-avatar[data-expression="neutral"] .expr-neutral,.mascot-avatar[data-expression="happy"] .expr-happy,.mascot-avatar[data-expression="angry"] .expr-angry,.mascot-avatar[data-expression="sad"] .expr-sad,.mascot-avatar[data-expression="jealous"] .expr-jealous{display:inline}
 #mascotBadge{position:absolute;right:-2px;top:-2px;min-width:20px;height:20px;padding:0 5px;border:2px solid var(--panel);border-radius:12px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;line-height:16px}
-#mascotPanel{width:min(360px,calc(100vw - 92px));height:min(440px,calc(100vh - 290px));min-height:min(290px,calc(100vh - 290px));display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:0 12px 35px rgba(0,0,0,.38);overflow:hidden}
+#mascotPanel{position:absolute;right:0;bottom:66px;width:min(360px,calc(100vw - 92px));height:min(440px,calc(100vh - 290px));min-height:min(290px,calc(100vh - 290px));display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:0 12px 35px rgba(0,0,0,.38);overflow:hidden}
 #mascotPanel[hidden]{display:none}
 .mascot-head{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 15%,var(--panel)),var(--panel))}
 .mascot-head svg{width:42px;height:42px;flex:none;border:1px solid var(--line);border-radius:50%;background:var(--bg2)}
@@ -550,20 +553,55 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <div id="sheet"></div>
       <div id="mascotDock">
         <div id="mascotPanel" hidden></div>
-        <button id="mascotToggle" onclick="toggleMascot()" aria-label="Buka chat dengan Aira" title="Aira · asisten lokal">
-          <svg viewBox="0 0 80 80" role="img" aria-label="Maskot Aira, karakter anime berambut ponytail">
-            <defs><linearGradient id="airaHair" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#29345d"/><stop offset="1" stop-color="#11182c"/></linearGradient><linearGradient id="airaCoat" x1="0" x2="1"><stop stop-color="#ff7188"/><stop offset="1" stop-color="#b83d66"/></linearGradient></defs>
-            <path d="M56 17c13-9 22-2 17 10-3 7-8 9-11 17l-9-5 3-22Z" fill="url(#airaHair)" stroke="#7186c5" stroke-width="2"/>
-            <path d="M18 80c1-17 10-25 22-25s22 8 23 25" fill="url(#airaCoat)"/>
-            <path d="M21 36c0-17 8-27 21-27 12 0 20 9 20 26v12H21V36Z" fill="url(#airaHair)" stroke="#7186c5" stroke-width="2"/>
-            <ellipse cx="41" cy="38" rx="17" ry="20" fill="#ffd7c7"/>
-            <path d="M24 33c2-17 11-25 22-22 8 2 14 9 15 20-7-2-12-7-16-13-4 8-11 12-21 15Z" fill="url(#airaHair)"/>
-            <path d="m27 28 6-7 1 11-8 4m30-10-6-7-1 11 8 4" fill="url(#airaHair)"/>
-            <path d="M32 39q4-5 8 0m7 0q4-5 8 0" fill="none" stroke="#4b3550" stroke-width="2.4" stroke-linecap="round"/>
-            <ellipse cx="36" cy="40" rx="2" ry="3" fill="#5b83d4"/><ellipse cx="50" cy="40" rx="2" ry="3" fill="#5b83d4"/>
-            <path d="M39 49q4-3 8 0" fill="none" stroke="#bd6575" stroke-width="1.8" stroke-linecap="round"/>
-            <path d="M26 45q5 3 9 1m12 0q5 2 9-1" stroke="#ef8292" stroke-width="2" opacity=".8"/>
-            <path d="m54 20 6-5 6 7-6 5Z" fill="#ff7188" stroke="#ffd5df" stroke-width="1.5"/>
+        <button id="mascotToggle" onclick="toggleMascot()" aria-label="Buka chat dengan Eriri" title="Eriri · asisten lokal · seret untuk memindahkan">
+          <svg class="mascot-avatar" viewBox="0 0 80 80" data-expression="neutral" role="img" aria-label="Maskot Eriri">
+            <defs>
+              <linearGradient id="eririHair" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff0ad"/><stop offset="1" stop-color="#d89c54"/></linearGradient>
+              <linearGradient id="eririCoat" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#536c99"/><stop offset="1" stop-color="#253653"/></linearGradient>
+              <radialGradient id="eririEye"><stop stop-color="#a8edff"/><stop offset=".48" stop-color="#4899d1"/><stop offset="1" stop-color="#244b91"/></radialGradient>
+            </defs>
+            <path d="M22 30C8 18 4 38 10 54c3 8 10 14 18 15l4-16-8-23Zm36 0c14-12 18 8 12 24-3 8-10 14-18 15l-4-16 8-23Z" fill="url(#eririHair)" stroke="#ad7445" stroke-width="2"/>
+            <path d="m17 34-7-5 8-8 7 6m38 7 7-5-8-8-7 6" fill="#e68c91" stroke="#a95767" stroke-width="1.5"/>
+            <path d="M14 80c2-16 12-25 26-25s24 9 26 25" fill="url(#eririCoat)"/>
+            <path d="m30 57 10 9 10-9 5 23H25Z" fill="#f3e8d7"/>
+            <path d="M18 39c0-19 8-30 22-30s22 11 22 30v10H18V39Z" fill="url(#eririHair)" stroke="#ad7445" stroke-width="2"/>
+            <ellipse cx="40" cy="39" rx="17" ry="20" fill="#ffe0cc"/>
+            <path d="M23 34c2-16 10-25 22-24 8 1 14 8 16 19-9-1-15-6-19-13-3 8-9 14-19 18Z" fill="url(#eririHair)"/>
+            <path d="M24 31 30 18l3 13m23 0-6-13-3 13" fill="none" stroke="#ad7445" stroke-width="1.5" stroke-linecap="round"/>
+            <g class="face-expression expr-neutral">
+              <path d="M28 34q5-4 10 0m4 0q5-4 10 0" fill="none" stroke="#644653" stroke-width="2" stroke-linecap="round"/>
+              <ellipse cx="33" cy="40" rx="4" ry="5" fill="#fff"/><ellipse cx="47" cy="40" rx="4" ry="5" fill="#fff"/>
+              <ellipse cx="34" cy="41" rx="2.6" ry="3.5" fill="url(#eririEye)"/><ellipse cx="46" cy="41" rx="2.6" ry="3.5" fill="url(#eririEye)"/>
+              <circle cx="35" cy="39" r="1" fill="#fff"/><circle cx="47" cy="39" r="1" fill="#fff"/>
+              <path d="M37 50q3-2 6 0" fill="none" stroke="#aa6370" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
+            <g class="face-expression expr-happy">
+              <path d="M28 40q5-7 10 0m4 0q5-7 10 0" fill="none" stroke="#4b3550" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M36 49q4 6 8 0" fill="none" stroke="#b65d6c" stroke-width="2" stroke-linecap="round"/>
+              <path d="M25 46q5 2 8 0m14 0q4 2 8 0" fill="none" stroke="#f08c98" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <g class="face-expression expr-angry">
+              <path d="m28 34 10 3m14-3-10 3" fill="none" stroke="#63374a" stroke-width="2.5" stroke-linecap="round"/>
+              <ellipse cx="33" cy="41" rx="4" ry="4.5" fill="#fff"/><ellipse cx="47" cy="41" rx="4" ry="4.5" fill="#fff"/>
+              <ellipse cx="34" cy="42" rx="2.5" ry="3" fill="url(#eririEye)"/><ellipse cx="46" cy="42" rx="2.5" ry="3" fill="url(#eririEye)"/>
+              <path d="M37 51q3-5 6 0" fill="none" stroke="#a94a5d" stroke-width="2" stroke-linecap="round"/>
+              <path d="m56 31 2-4m2 6 4-2" stroke="#e66f67" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <g class="face-expression expr-sad">
+              <path d="m28 36 9-3m6 3 9-3" fill="none" stroke="#644653" stroke-width="2" stroke-linecap="round"/>
+              <ellipse cx="33" cy="41" rx="4" ry="4.5" fill="#fff"/><ellipse cx="47" cy="41" rx="4" ry="4.5" fill="#fff"/>
+              <ellipse cx="34" cy="42" rx="2.5" ry="3" fill="url(#eririEye)"/><ellipse cx="46" cy="42" rx="2.5" ry="3" fill="url(#eririEye)"/>
+              <path d="M37 52q3-4 6 0" fill="none" stroke="#aa6370" stroke-width="2" stroke-linecap="round"/>
+              <path d="M30 46c-2 4-2 7 1 8 3-2 3-5-1-8Zm20 0c-2 4-2 7 1 8 3-2 3-5-1-8Z" fill="#77c9ee"/>
+            </g>
+            <g class="face-expression expr-jealous">
+              <path d="M28 35q5-3 10 1m4-1q5-3 10 1" fill="none" stroke="#644653" stroke-width="2" stroke-linecap="round"/>
+              <ellipse cx="33" cy="41" rx="4" ry="4.5" fill="#fff"/><ellipse cx="47" cy="41" rx="4" ry="4.5" fill="#fff"/>
+              <ellipse cx="35" cy="41" rx="2.5" ry="3" fill="url(#eririEye)"/><ellipse cx="49" cy="41" rx="2.5" ry="3" fill="url(#eririEye)"/>
+              <path d="M37 51q3-2 6 0" fill="none" stroke="#aa6370" stroke-width="2" stroke-linecap="round"/>
+              <path d="M25 46q5 3 9 1m12 0q5 2 9-1" stroke="#ef8292" stroke-width="2" opacity=".9"/>
+              <path d="m22 27 3-5 3 5m26 0 3-5 3 5" fill="#ff8fa0" opacity=".9"/>
+            </g>
           </svg>
           <span id="mascotBadge" hidden></span>
         </button>
@@ -1531,6 +1569,80 @@ function insights(){
 }
 /* ================= maskot lokal ================= */
 let mascotMessages = [];
+let mascotExpression = 'neutral', mascotDrag = null, mascotSkipClick = false;
+const mascotExpressionNames = { neutral:'biasa', happy:'senang', angry:'kesal', sad:'sedih', jealous:'cemburu' };
+function mascotSetExpression(expression){
+  mascotExpression = Object.prototype.hasOwnProperty.call(mascotExpressionNames, expression) ? expression : 'neutral';
+  document.querySelectorAll('.mascot-avatar').forEach(svg => {
+    svg.dataset.expression = mascotExpression;
+    svg.setAttribute('aria-label', `Maskot Eriri, ekspresi ${mascotExpressionNames[mascotExpression]}`);
+  });
+}
+function mascotSetPosition(left, top){
+  const dock = $('#mascotDock'), view = $('#v-map');
+  if (!dock || !view || !view.clientWidth) return;
+  const x = clamp(left, 0, Math.max(0, view.clientWidth - dock.offsetWidth));
+  const y = clamp(top, 0, Math.max(0, view.clientHeight - dock.offsetHeight));
+  dock.style.left = `${x}px`; dock.style.top = `${y}px`;
+  dock.style.right = 'auto'; dock.style.bottom = 'auto';
+}
+function mascotPlacePanel(){
+  const dock = $('#mascotDock'), panel = $('#mascotPanel'), view = $('#v-map');
+  if (!dock || !panel || panel.hidden || !view.clientWidth) return;
+  const dr = dock.getBoundingClientRect(), vr = view.getBoundingClientRect();
+  const x = dr.left - vr.left, y = dr.top - vr.top, w = panel.offsetWidth, h = panel.offsetHeight;
+  const rightAligned = x + dock.offsetWidth - w;
+  let left = rightAligned >= 8 ? rightAligned : x + w <= view.clientWidth - 8 ? x : clamp(rightAligned, 8, Math.max(8, view.clientWidth - w - 8));
+  const above = y - h - 8, below = y + dock.offsetHeight + 8;
+  let top;
+  if (above >= 8) top = above;
+  else if (below + h <= view.clientHeight - 8) top = below;
+  else {
+    const rightSide = x + dock.offsetWidth + 8, leftSide = x - w - 8;
+    if (rightSide + w <= view.clientWidth - 8) left = rightSide;
+    else if (leftSide >= 8) left = leftSide;
+    top = clamp(y + (dock.offsetHeight - h) / 2, 8, Math.max(8, view.clientHeight - h - 8));
+  }
+  panel.style.left = `${left - x}px`; panel.style.right = 'auto';
+  panel.style.top = `${top - y}px`; panel.style.bottom = 'auto';
+}
+function mascotClampPosition(){
+  const dock = $('#mascotDock');
+  if (dock && dock.style.left) mascotSetPosition(parseFloat(dock.style.left) || 0, parseFloat(dock.style.top) || 0);
+  mascotPlacePanel();
+}
+const mascotToggleEl = $('#mascotToggle');
+mascotToggleEl.addEventListener('pointerdown', e => {
+  if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const dock = $('#mascotDock'), view = $('#v-map'), dr = dock.getBoundingClientRect(), vr = view.getBoundingClientRect();
+  mascotDrag = { pointerId:e.pointerId, startX:e.clientX, startY:e.clientY, left:dr.left - vr.left, top:dr.top - vr.top, moved:false };
+  mascotToggleEl.setPointerCapture(e.pointerId);
+});
+mascotToggleEl.addEventListener('pointermove', e => {
+  if (!mascotDrag || e.pointerId !== mascotDrag.pointerId) return;
+  const dx = e.clientX - mascotDrag.startX, dy = e.clientY - mascotDrag.startY;
+  if (!mascotDrag.moved && Math.hypot(dx, dy) >= 6) {
+    mascotDrag.moved = true;
+    mascotToggleEl.classList.add('dragging');
+  }
+  if (mascotDrag.moved) {
+    e.preventDefault();
+    mascotSetPosition(mascotDrag.left + dx, mascotDrag.top + dy);
+    mascotPlacePanel();
+  }
+});
+function mascotDragEnd(e, cancelled = false){
+  if (!mascotDrag || e.pointerId !== mascotDrag.pointerId) return;
+  const moved = mascotDrag.moved;
+  mascotDrag = null; mascotToggleEl.classList.remove('dragging');
+  if (moved && !cancelled) {
+    mascotSkipClick = true;
+    setTimeout(() => { mascotSkipClick = false; }, 0);
+  }
+}
+mascotToggleEl.addEventListener('pointerup', mascotDragEnd);
+mascotToggleEl.addEventListener('pointercancel', e => mascotDragEnd(e, true));
+addEventListener('resize', mascotClampPosition);
 function mascotFacts(){
   const td = today(), cm = monthKey(td), month = monthStats(cm), snap = finSnap();
   const active = S.nodes.filter(n => isOpen(n) && (!n.sd || n.sd <= td) && !nodeDoneAt(n));
@@ -1548,12 +1660,13 @@ function mascotReminderCount(){
 function syncMascot(){
   const b = $('#mascotBadge'), t = $('#mascotToggle'); if (!b || !t || !S) return;
   const count = mascotReminderCount(); b.hidden = !count; b.textContent = count > 9 ? '9+' : String(count);
-  t.title = count ? `Aira · ${count} pengingat` : 'Aira · asisten lokal';
-  t.setAttribute('aria-label', count ? `Buka chat dengan Aira, ${count} pengingat` : 'Buka chat dengan Aira');
+  t.title = count ? `Eriri · ${count} pengingat · seret untuk memindahkan` : 'Eriri · asisten lokal · seret untuk memindahkan';
+  t.setAttribute('aria-label', count ? `Buka chat dengan Eriri, ${count} pengingat` : 'Buka chat dengan Eriri');
 }
 function mascotWelcome(){
   const f = mascotFacts(), name = S.pilot || 'Pilot';
-  if (!f.active.length && !f.overdue.length && !f.todayEvents.length) return `Hmph, ${name}, semuanya tampak cukup terkendali hari ini. Aku tetap di sini kalau kamu mau cek progres, jurnal, keuangan, agenda, atau pengaturan.`;
+  if (!f.active.length && !f.overdue.length && !f.todayEvents.length) { mascotSetExpression('happy'); return `Hmph, ${name}, semuanya tampak cukup terkendali hari ini. Aku tetap di sini kalau kamu mau cek progres, jurnal, keuangan, agenda, atau pengaturan.`; }
+  mascotSetExpression(f.overdue.length ? 'angry' : 'neutral');
   const parts = [];
   if (f.active.length) parts.push(`${f.active.length} progres masih berjalan`);
   if (f.overdue.length) parts.push(`${f.overdue.length} tugas kalender terlewat`);
@@ -1604,28 +1717,39 @@ function mascotReply(input){
   }
   return `${mascotOverview(f)}\n\nTanya saja lebih spesifik—misalnya “apa yang belum selesai?”, “ringkas keuanganku”, “jurnal terakhir”, “agenda minggu ini”, atau “pengaturan latarku”. Hmph, datanya kubaca lokal saja.`;
 }
+function mascotExpressionFor(input){
+  const q = input.toLowerCase();
+  if (/(cemburu|pacar|gebetan|selingkuh|cewek lain|perempuan lain)/.test(q)) return 'jealous';
+  if (/(sedih|nangis|menangis|kecewa|capek|gagal|berat banget)/.test(q)) return 'sad';
+  if (/(marah|kesal|bete|jengkel|lupa)/.test(q)) return 'angry';
+  if (/(makasih|terima kasih|berhasil|keren|akhirnya|sudah selesai|mantap)/.test(q)) return 'happy';
+  return 'neutral';
+}
 function mascotRender(){
   const panel = $('#mascotPanel'); if (!panel) return;
-  const svg = $('#mascotToggle').innerHTML.replace(/<span id="mascotBadge"[\s\S]*?<\/span>/, '');
-  const safeSvg = svg;
-  panel.innerHTML = `<div class="mascot-head">${safeSvg}<div class="mascot-title"><b>Aira <span class="small">✦</span></b><small>Maskot digital · konteks lokal, tidak dikirim ke Gemini</small></div><button onclick="toggleMascot(false)" aria-label="Tutup chat">×</button></div>
+  const svg = $('#mascotToggle .mascot-avatar').outerHTML
+    .replaceAll('eririHair', 'eririHairChat').replaceAll('eririCoat', 'eririCoatChat').replaceAll('eririEye', 'eririEyeChat');
+  panel.innerHTML = `<div class="mascot-head">${svg}<div class="mascot-title"><b>Eriri <span class="small">✦</span></b><small>Maskot digital · konteks lokal, tidak dikirim ke Gemini</small></div><button onclick="toggleMascot(false)" aria-label="Tutup chat">×</button></div>
     <div id="mascotMessages" role="log" aria-live="polite">${mascotMessages.map(m => `<div class="mascot-msg ${m.role}">${esc(m.text)}</div>`).join('')}</div>
     <div class="mascot-quick"><button onclick="mascotAsk('Apa yang belum selesai?')">Yang belum selesai</button><button onclick="mascotAsk('Ringkas keuanganku')">Keuangan</button><button onclick="mascotAsk('Agenda minggu ini')">Agenda</button><button onclick="mascotAsk('Pengaturan latarku')">Latar</button></div>
-    <form class="mascot-compose" onsubmit="mascotSend(event)"><input id="mascotInput" maxlength="400" autocomplete="off" placeholder="Tanya Aira tentang datamu…" aria-label="Pesan untuk Aira"><button type="submit" aria-label="Kirim pesan">➤</button></form>`;
+    <form class="mascot-compose" onsubmit="mascotSend(event)"><input id="mascotInput" maxlength="400" autocomplete="off" placeholder="Tanya Eriri tentang datamu…" aria-label="Pesan untuk Eriri"><button type="submit" aria-label="Kirim pesan">➤</button></form>`;
   const messages = $('#mascotMessages'); if (messages) messages.scrollTop = messages.scrollHeight;
+  mascotPlacePanel();
 }
 function toggleMascot(force){
+  if (force === undefined && mascotSkipClick) { mascotSkipClick = false; return; }
   const panel = $('#mascotPanel'), show = force === undefined ? panel.hidden : !!force;
   panel.hidden = !show;
   if (show) {
     if (!mascotMessages.length) mascotMessages.push({ role:'bot', text:mascotWelcome() });
-    mascotRender(); setTimeout(() => $('#mascotInput') && $('#mascotInput').focus(), 50);
+    mascotRender(); mascotPlacePanel(); setTimeout(() => $('#mascotInput') && $('#mascotInput').focus(), 50);
   }
 }
 function mascotAsk(text){ mascotProcess(text); }
 function mascotSend(e){ e.preventDefault(); const input = $('#mascotInput'); if (input) mascotProcess(input.value); }
 function mascotProcess(text){
   text = String(text || '').trim().slice(0, 400); if (!text) return;
+  mascotSetExpression(mascotExpressionFor(text));
   mascotMessages.push({ role:'user', text }, { role:'bot', text:mascotReply(text) });
   mascotMessages = mascotMessages.slice(-30); mascotRender();
 }

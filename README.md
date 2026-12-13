@@ -2,6 +2,8 @@
 
 Peta Misi is a static web app, and **Ruang Tulis** is its mobile-first notes and journal companion at `/notes/`. Both are plain HTML, CSS, and JavaScript and can be hosted on GitHub Pages without a build step.
 
+On Peta Misi, the map's add button offers progress nodes and text-only mind-map nodes. Text nodes support parent-child structure and visual links, but do not count toward progress, checks, or XP; free-form map annotations remain available separately.
+
 ## Ruang Tulis
 
 Open `notes/index.html` locally or visit `/peta-misi/notes/` on the deployed site. Use the bottom navigation to switch between notes, journal entries, search, and data settings. Create a note from a template or the + button; use the editor toolbar and paper controls to format and personalize it.

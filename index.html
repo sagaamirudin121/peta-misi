@@ -337,6 +337,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
 .study-edit-meta{flex:none;display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--panel)}
 .study-edit-meta select{width:auto;min-width:100px;max-width:52%;min-height:36px;padding:5px 10px;border-radius:11px;font-size:12px}
 .study-edit-meta .btn{min-height:36px;padding:5px 10px;font-size:12px}
+.study-goal-select{flex:none;width:auto;min-width:104px;max-width:38%;min-height:36px;padding:5px 9px;border-radius:11px;font-size:12px}
 .study-saving{margin-left:auto;color:var(--mute);font-size:10px;white-space:nowrap}
 .study-edit-scroll{flex:1;min-height:0;overflow:auto;padding:14px 12px 20px;overscroll-behavior:contain}
 #v-notes .study-editor{min-height:100%;max-width:820px;margin:0 auto;padding:24px 20px 50px;border:0;border-radius:12px;background-color:#fffdf5;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,rgba(104,126,164,.18) 32px);box-shadow:0 8px 28px rgba(0,0,0,.2);color:#24304a;font-family:system-ui,-apple-system,sans-serif;font-size:16px;line-height:32px;outline:none}
@@ -360,6 +361,12 @@ label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
 .study-sketch-tools button{flex:none}
 #studySketchCanvas{display:block;width:100%;height:auto;aspect-ratio:16/10;border:1px solid var(--line);border-radius:12px;background:#fffdf5;touch-action:none}
 .study-editor-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 14px calc(7px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);color:var(--mute);font-size:10px}
+.study-goal{display:flex;align-items:center;gap:6px;min-width:0}
+.study-goal progress{width:62px;height:7px;accent-color:var(--good)}
+.study-quick-tools{flex:none;display:flex;gap:7px;overflow-x:auto;padding:6px 9px;background:var(--panel);border-top:1px solid var(--line);scrollbar-width:none}
+.study-quick-tools::-webkit-scrollbar{display:none}
+.study-quick-tools .btn{flex:none;min-height:40px;padding:6px 11px;border-radius:12px;font-size:12px;white-space:nowrap}
+.study-quick-tools .dictating{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--panel));color:var(--accent)}
 .study-home .study-list{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:700px){
   #dock{gap:1px;padding-left:3px;padding-right:3px}
@@ -374,10 +381,14 @@ label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
   .study-card{min-height:108px}
   .study-editor-head{padding:8px 10px}
   .study-editor-tools{padding:7px 9px}
-  .study-edit-meta{padding:6px 10px}
-  .study-edit-scroll{padding:10px 8px 16px}
-  #v-notes .study-editor{padding:22px 17px 40px;border-radius:10px;font-size:15px}
+  .study-edit-meta{padding:6px 10px;gap:6px}
+  .study-edit-scroll{padding:8px 6px 12px}
+  #v-notes .study-editor{min-height:calc(100% - 1px);padding:20px 15px 40px;border-radius:10px;font-size:16px;line-height:1.85;box-shadow:0 4px 16px rgba(0,0,0,.14)}
   #v-notes .study-editor h2{font-size:23px}
+  .study-editor-tools .ntb{min-width:46px;height:46px}
+  .study-quick-tools .btn{min-height:44px}
+  .study-editor-foot{padding-left:10px;padding-right:10px}
+  .study-goal progress{width:46px}
 }
 .sw{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px;align-items:center}.sw button{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);padding:0}.sw button.btn{width:auto;border-radius:12px;padding:0 12px;height:36px}
 .swc{position:relative;display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink)}.swc input{width:40px;height:34px;padding:0;min-height:0;border:0;background:none}
@@ -577,7 +588,7 @@ function presetSchema(key){ const p = PRESETS[key] || PRESETS.none; return p.f.m
 
 /* ================= state ================= */
 let S = null, tab = 'map', sub = null, openId = null, catF = null, canSave = true, saveState = 'ok', armKey = null, armT = null;
-let studyOpenId = null, studyFolder = 'Semua', studyQuery = '', studyPane = 'list', studySaveT = null, studyRange = null, studyAIContext = null, studySketchState = null;
+let studyOpenId = null, studyFolder = 'Semua', studyQuery = '', studyPane = 'list', studySaveT = null, studyRange = null, studyAIContext = null, studySketchState = null, studyRecognition = null, studyDictationRange = null;
 let mapDirty = true, zDirty = true;
 const fresh = new Map();
 const find = id => S.nodes.find(n => n.id === id);
@@ -652,6 +663,7 @@ function normStudy(raw){
   const notes = (Array.isArray(src.notes) ? src.notes : []).filter(n => n && typeof n === 'object').slice(0, 2000).map(n => {
     const h = cleanNote(String(n.h || '').slice(0, 600000));
     return { id:String(n.id || uid()).slice(0, 48), t:String(n.t || '').slice(0, 160), folder:folders.includes(n.folder) ? n.folder : 'Umum', h,
+      goal:clamp(parseInt(n.goal, 10) || 0, 0, 10000),
       c:Number(n.c) > 0 ? Number(n.c) : Date.now(), u:Number(n.u) > 0 ? Number(n.u) : Number(n.c) > 0 ? Number(n.c) : Date.now() };
   });
   return { folders, notes };
@@ -4843,6 +4855,7 @@ function setHTML(){
     <div class="row"><button class="btn" onclick="saveNowBtn()">Simpan sekarang</button><button class="btn" onclick="persistReq()">🛡️ Lindungi</button>${canSave ? '' : '<button class="btn warn" onclick="retryRead()">Coba baca ulang</button>'}</div>
     <h3 class="cond">Cadangan otomatis</h3><div id="bkList" class="muted">Memuat…</div><div class="muted small">Cadangan harian tidak memuat gambar dan foto. Ekspor lengkap ada di bawah.</div>
     <h3 class="cond">Ekspor lengkap</h3><div class="row"><button class="btn" onclick="dlExport()">Unduh file</button><button class="btn" onclick="copyExport()">Salin teks</button></div>
+    <h3 class="cond">Unduh proyek HTML</h3><div class="muted small">Simpan aplikasi Peta Misi sebagai satu file HTML yang bisa dibuka langsung di browser.</div><div class="row"><button class="btn pri" onclick="dlProject()">🌐 Unduh Peta Misi (.html)</button></div>
     <h3 class="cond">Foto progres</h3><div class="muted small">Foto tidak ikut di file cadangan utama agar tetap ringan. Unduh terpisah, lalu pulihkan lewat Impor > Pilih file seperti biasa.</div><div class="row"><button class="btn" onclick="dlPhotos()">📷 Unduh foto (${Photos.list.length})</button><button class="btn" onclick="showTab('menu','gallery')">🖼️ Buka galeri</button></div>
     <h3 class="cond">Impor</h3><div class="row"><button class="btn" onclick="pickFile('.json,application/json',false,fs=>importFile(fs[0]))">Pilih file</button></div>
     <label for="a-i">Atau tempel teks cadangan</label><textarea id="a-i" placeholder="Tempel di sini"></textarea><div class="row"><button class="btn pri" onclick="importText()">Terapkan</button></div>
@@ -4882,6 +4895,16 @@ function applyAll(msg){
 }
 function exportText(){ const data = JSON.parse(JSON.stringify(S)), notes = JSON.parse(JSON.stringify(Notes.data)); return JSON.stringify({ app:'peta-misi', v:4, at:new Date().toISOString(), chk:hash(JSON.stringify(data)), nchk:hash(JSON.stringify(notes)), data, img:IMG, notes }); }
 function dlExport(){ if (dlFile('peta-misi-cadangan-' + today() + '.json', exportText(), 'application/json')) toast('Mengunduh cadangan. Jika tidak muncul, pakai Salin teks.'); else toast('Unduh gagal. Pakai Salin teks.'); }
+async function dlProject(){
+  let html = '';
+  try {
+    const r = await fetch(location.href || 'index.html', { cache:'no-store' });
+    if (r.ok) html = await r.text();
+  } catch (e) {}
+  if (!html) html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  if (dlFile('peta-misi.html', html, 'text/html')) toast('Mengunduh proyek Peta Misi.');
+  else toast('Unduh proyek gagal di perangkat ini.');
+}
 function copyExport(){
   const t = exportText(), fb = () => { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); toast(ok ? 'Cadangan disalin.' : 'Gagal menyalin. Coba Unduh file.'); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast('Cadangan disalin.'), fb); else fb();
@@ -4978,7 +5001,11 @@ function studyTemplates(){
     reading:'<h2>📚 Jurnal bacaan</h2><p><b>Judul:</b> &nbsp; <b>Penulis:</b></p><p><b>Sumber / tautan:</b> </p><h3>Gagasan utama</h3><p></p><h3>Kutipan penting</h3><blockquote>“Salin kutipan pendek di sini.” (halaman …)</blockquote><h3>Tanggapan dan pertanyaan</h3><ul><li>Apa yang paling menarik?</li><li>Apa yang ingin saya cek lebih lanjut?</li></ul>',
     essay:'<h2>✍️ Kerangka esai</h2><p><b>Topik / pertanyaan:</b> </p><p><b>Tesis utama:</b> tulis argumen dalam satu kalimat.</p><h3>Pendahuluan</h3><p>Konteks dan tesis.</p><h3>Argumen 1</h3><p><b>Klaim:</b> &nbsp; <b>Bukti:</b> &nbsp; <b>Penjelasan:</b></p><h3>Argumen 2</h3><p><b>Klaim:</b> &nbsp; <b>Bukti:</b> &nbsp; <b>Penjelasan:</b></p><h3>Kesimpulan</h3><p></p>',
     experiment:'<h2>🔬 Laporan eksperimen</h2><p><b>Judul:</b> &nbsp; <b>Tanggal:</b></p><h3>Pertanyaan dan hipotesis</h3><p><b>Pertanyaan:</b> &nbsp; <b>Hipotesis:</b></p><h3>Alat dan bahan</h3><ul><li></li></ul><h3>Langkah kerja</h3><ol><li></li></ol><h3>Hasil pengamatan</h3><table><thead><tr><th>Waktu / kondisi</th><th>Hasil</th><th>Catatan</th></tr></thead><tbody><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></tbody></table><h3>Kesimpulan</h3><p></p>',
-    quiz:'<h2>❓ Latihan tanya jawab</h2><p><b>Bab / topik:</b> </p><ol><li><b>Pertanyaan:</b> <br><b>Jawaban:</b></li><li><b>Pertanyaan:</b> <br><b>Jawaban:</b></li><li><b>Pertanyaan:</b> <br><b>Jawaban:</b></li></ol><h3>Bagian yang masih membingungkan</h3><p></p>'
+    quiz:'<h2>❓ Latihan tanya jawab</h2><p><b>Bab / topik:</b> </p><ol><li><b>Pertanyaan:</b> <br><b>Jawaban:</b></li><li><b>Pertanyaan:</b> <br><b>Jawaban:</b></li><li><b>Pertanyaan:</b> <br><b>Jawaban:</b></li></ol><h3>Bagian yang masih membingungkan</h3><p></p>',
+    journal:'<h2>🌤️ Jurnal harian</h2><p><b>Tanggal:</b> </p><h3>Bagaimana perasaanku hari ini?</h3><p></p><h3>Hal baik yang terjadi</h3><ul><li></li></ul><h3>Yang kupelajari tentang diriku</h3><p></p><h3>Satu hal kecil untuk besok</h3><p></p>',
+    meeting:'<h2>🤝 Catatan rapat</h2><p><b>Tanggal dan waktu:</b> &nbsp; <b>Peserta:</b></p><h3>Agenda</h3><ul><li></li></ul><h3>Catatan diskusi</h3><p></p><h3>Keputusan</h3><ul><li></li></ul><h3>Tindak lanjut</h3><table><thead><tr><th>Tugas</th><th>Penanggung jawab</th><th>Tenggat</th></tr></thead><tbody><tr><td></td><td></td><td></td></tr></tbody></table>',
+    idea:'<h2>💡 Tangkap ide</h2><p><b>Ide dalam satu kalimat:</b> </p><h3>Masalah yang ingin dipecahkan</h3><p></p><h3>Kenapa ide ini menarik?</h3><p></p><h3>Langkah terkecil untuk mencobanya</h3><p>☐ </p><blockquote>Jangan tunggu sempurna untuk mulai menguji ide.</blockquote>',
+    project:'<h2>🧭 Rencana proyek</h2><p><b>Tujuan:</b> &nbsp; <b>Tenggat:</b></p><h3>Hasil yang ingin dicapai</h3><p></p><h3>Langkah berikutnya</h3><ol><li></li><li></li><li></li></ol><h3>Catatan dan hambatan</h3><p></p><h3>Log progres</h3><table><thead><tr><th>Tanggal</th><th>Progres</th><th>Langkah lanjut</th></tr></thead><tbody><tr><td></td><td></td><td></td></tr></tbody></table>'
   };
 }
 function studyListHTML(){
@@ -4988,6 +5015,8 @@ function studyListHTML(){
 function studyPaperHTML(note){
   if (!note) return '';
   const folders = S.study.folders.map(f => `<option value="${esc(f)}" ${note.folder === f ? 'selected' : ''}>${esc(f)}</option>`).join('');
+  const goals = [[0,'Tanpa target'],[100,'100 kata'],[250,'250 kata'],[500,'500 kata'],[1000,'1.000 kata'],[2000,'2.000 kata']];
+  const goalOptions = goals.map(([n, label]) => `<option value="${n}" ${Number(note.goal) === n ? 'selected' : ''}>🎯 ${label}</option>`).join('');
   const tb = (label, cmd, title) => `<button type="button" class="ntb" onpointerdown="event.preventDefault()" onclick="studyCmd('${cmd}')" title="${title}" aria-label="${title}">${label}</button>`;
   return `<header class="study-editor-head">
       <button class="study-back" onclick="studyBack()" aria-label="Kembali ke daftar catatan">‹</button>
@@ -4995,9 +5024,10 @@ function studyPaperHTML(note){
       <button class="study-back warn" onclick="studyDelete('${esc(note.id)}')" aria-label="Hapus catatan">🗑️</button>
     </header>
     <div class="study-editor-tools" aria-label="Format catatan">${tb('↶','undo','Urungkan')}${tb('↷','redo','Ulangi')}<span class="study-tool-sep"></span>${tb('<b>B</b>','bold','Tebal')}${tb('<i>I</i>','italic','Miring')}${tb('H1','formatBlock:h2','Judul')}${tb('H2','formatBlock:h3','Subjudul')}${tb('•','insertUnorderedList','Daftar poin')}${tb('▦','table','Buat tabel')}${tb('＋↔','addColumn','Tambah kolom ke kanan')}${tb('＋↕','addRow','Tambah baris di bawah')}${tb('🗺️','diagram','Sisipkan diagram')}${tb('📚','reference','Tambah referensi ilmiah')}${tb('🖍️','highlight','Sorot')}<span class="study-tool-sep"></span>${tb('🤖','ai','Asisten AI')}${tb('✏️','sketch','Buat sketsa')}</div>
-    <div class="study-edit-meta"><select aria-label="Folder mata pelajaran" onchange="studyField('${esc(note.id)}','folder',this.value)">${folders}</select><button class="btn" onclick="studyAddFolder()">＋ Folder</button><span class="study-saving" id="studyStatus">Tersimpan otomatis</span></div>
+    <div class="study-edit-meta"><select aria-label="Folder mata pelajaran" onchange="studyField('${esc(note.id)}','folder',this.value)">${folders}</select><button class="btn" onclick="studyAddFolder()">＋ Folder</button><select class="study-goal-select" aria-label="Target jumlah kata" onchange="studyField('${esc(note.id)}','goal',this.value)">${goalOptions}</select><span class="study-saving" id="studyStatus">Tersimpan otomatis</span></div>
     <div class="study-edit-scroll"><article id="studyEditor" class="nrich study-editor" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Isi catatan belajar" data-placeholder="Tulis catatan belajarmu…" oninput="studyContentChanged('${esc(note.id)}')" onpaste="studyPaste(event)">${phHydrate(note.h)}</article></div>
-    <footer class="study-editor-foot"><span id="studyWords">${wordCount(studyPlain(note.h))} kata</span><span>Disimpan otomatis di perangkat ini</span></footer>`;
+    <div class="study-quick-tools" aria-label="Pintasan menulis"><button class="btn" id="studyDictateBtn" onpointerdown="studyRange=studyCaptureRange();event.preventDefault()" onclick="studyDictationToggle()">🎙️ Dikte</button><button class="btn" onpointerdown="studyRange=studyCaptureRange();event.preventDefault()" onclick="studyQuick('checklist')">☐ Daftar cek</button><button class="btn" onpointerdown="studyRange=studyCaptureRange();event.preventDefault()" onclick="studyQuick('callout')">💡 Sorotan</button><button class="btn" onpointerdown="studyRange=studyCaptureRange();event.preventDefault()" onclick="studyQuick('date')">📅 Tanggal</button><button class="btn" onpointerdown="studyRange=studyCaptureRange();event.preventDefault()" onclick="studyQuick('divider')">― Pemisah</button></div>
+    <footer class="study-editor-foot"><span id="studyWords">${wordCount(studyPlain(note.h))} kata</span><span class="study-goal" id="studyGoalProgress"></span><span>Disimpan otomatis</span></footer>`;
 }
 function renderStudy(){
   const page = $('#studyPage'); if (!page || !S) return;
@@ -5009,9 +5039,10 @@ function renderStudy(){
   $('#app').classList.toggle('study-focus', tab === 'notes' && editing);
   if (editing) {
     page.innerHTML = `<div class="study-app study-editor-mode">${studyPaperHTML(note)}</div>`;
+    studyRenderProgress(note);
     return;
   }
-  const templates = [['summary','📖','Ringkasan'],['cornell','🧠','Cornell'],['table','📋','Tabel'],['diagram','🗺️','Diagram'],['flashcards','🃏','Kartu hafalan'],['reading','📚','Jurnal bacaan'],['essay','✍️','Kerangka esai'],['experiment','🔬','Eksperimen'],['quiz','❓','Tanya jawab']];
+  const templates = [['summary','📖','Ringkasan'],['cornell','🧠','Cornell'],['table','📋','Tabel'],['diagram','🗺️','Diagram'],['flashcards','🃏','Kartu hafalan'],['reading','📚','Jurnal bacaan'],['essay','✍️','Kerangka esai'],['experiment','🔬','Eksperimen'],['quiz','❓','Tanya jawab'],['journal','🌤️','Jurnal harian'],['meeting','🤝','Rapat'],['idea','💡','Tangkap ide'],['project','🧭','Proyek']];
   page.innerHTML = `<div class="study-app study-home">
     <header class="study-home-head"><div><div class="study-kicker">RUANG BELAJAR PRIBADI</div><h2 class="cond">Catatan</h2><p>${S.study.notes.length} catatan tersimpan untukmu</p></div><button class="study-add" onclick="studyNew('blank')" aria-label="Buat catatan baru">＋</button></header>
     <div class="study-search-wrap"><span aria-hidden="true">⌕</span><input value="${esc(studyQuery)}" placeholder="Cari catatan atau materi…" oninput="studyQuery=this.value;studyListUpdate()" aria-label="Cari catatan"><button onclick="studyAddFolder()" aria-label="Tambah folder">＋</button></div>
@@ -5023,16 +5054,18 @@ function renderStudy(){
 function studyListUpdate(){ const el = $('#studyList'); if (el) el.innerHTML = studyListHTML(); }
 function studySetFolder(folder){ studyFolder = folder; studyOpenId = null; studyPane = 'list'; renderStudy(); }
 function studySetFolderIndex(i){ const folder = S.study.folders[i]; if (folder) studySetFolder(folder); }
-function studyOpen(id){ studySaveNow(); studyOpenId = id; studyPane = 'edit'; renderStudy(); }
-function studyBack(){ studySaveNow(); studyPane = 'list'; renderStudy(); }
+function studyOpen(id){ studySaveNow(); studyStopDictation(true); studyOpenId = id; studyPane = 'edit'; renderStudy(); }
+function studyBack(){ studySaveNow(); studyStopDictation(true); studyPane = 'list'; renderStudy(); }
 function studyNew(template){
-  const note = { id:uid(), t:'', folder:studyFolder === 'Semua' ? 'Umum' : studyFolder, h:studyTemplates()[template] || studyTemplates().blank, c:Date.now(), u:Date.now() };
+  const note = { id:uid(), t:'', folder:studyFolder === 'Semua' ? 'Umum' : studyFolder, h:studyTemplates()[template] || studyTemplates().blank, goal:0, c:Date.now(), u:Date.now() };
   S.study.notes.unshift(note); studyOpenId = note.id; studyFolder = note.folder; studyPane = 'edit'; save(); renderStudy();
 }
 function studyField(id, key, value){
-  const note = S.study.notes.find(n => n.id === id); if (!note || !['t', 'folder'].includes(key)) return;
+  const note = S.study.notes.find(n => n.id === id); if (!note || !['t', 'folder', 'goal'].includes(key)) return;
   if (key === 't') { note.t = String(value).slice(0, 160); studyListUpdate(); }
-  else {
+  else if (key === 'goal') {
+    note.goal = clamp(parseInt(value, 10) || 0, 0, 10000); studyRenderProgress(note);
+  } else {
     if (!S.study.folders.includes(value)) return;
     note.folder = value; studyFolder = value;
     const label = $('#studyFolderLabel'); if (label) label.textContent = '📚 Buku belajarku · ' + value;
@@ -5045,8 +5078,13 @@ function studyContentChanged(id){
   const note = S.study.notes.find(n => n.id === id), ed = $('#studyEditor'); if (!note || !ed) return;
   note.h = cleanNote(ed.innerHTML).slice(0, 600000); note.u = Date.now();
   phNoteSync(note.id, note.h);
-  const words = $('#studyWords'), status = $('#studyStatus'); if (words) words.textContent = wordCount(studyPlain(note.h)) + ' kata'; if (status) status.textContent = 'Menyimpan…';
+  const words = $('#studyWords'), status = $('#studyStatus'); if (words) words.textContent = wordCount(studyPlain(note.h)) + ' kata'; if (status) status.textContent = 'Menyimpan…'; studyRenderProgress(note);
   studyScheduleSave();
+}
+function studyRenderProgress(note){
+  const el = $('#studyGoalProgress'); if (!el || !note) return;
+  const words = wordCount(studyPlain(note.h)), goal = clamp(parseInt(note.goal, 10) || 0, 0, 10000);
+  el.innerHTML = goal ? `<span>${words} / ${goal}</span><progress max="${goal}" value="${Math.min(words, goal)}" aria-label="Progres target ${goal} kata"></progress>` : '<span>Tanpa target kata</span>';
 }
 function studyScheduleSave(){
   clearTimeout(studySaveT); studySaveT = setTimeout(() => {
@@ -5055,6 +5093,47 @@ function studyScheduleSave(){
   }, 500);
 }
 function studySaveNow(){ if (studySaveT) { clearTimeout(studySaveT); studySaveT = null; save(); } }
+function studyQuick(action){
+  if (action === 'checklist') studyInsertHTML('<ul><li>☐ </li></ul><p><br></p>');
+  else if (action === 'callout') studyInsertHTML('<blockquote>💡 Catatan penting: </blockquote><p><br></p>');
+  else if (action === 'date') studyInsertHTML(`<p><b>${esc(fmtLong(today()))} — </b></p>`);
+  else if (action === 'divider') studyInsertHTML('<hr><p><br></p>');
+}
+function studyDictationInsert(value, id){
+  const ed = $('#studyEditor'); if (!ed || studyOpenId !== id) return;
+  const text = String(value || '').trim(); if (!text) return;
+  ed.focus();
+  const range = studyDictationRange && ed.contains(studyDictationRange.startContainer) ? studyDictationRange : (() => { const r = document.createRange(); r.selectNodeContents(ed); r.collapse(false); return r; })();
+  range.deleteContents();
+  const node = document.createTextNode(text + ' ');
+  range.insertNode(node); range.setStartAfter(node); range.collapse(true);
+  studyDictationRange = range.cloneRange();
+  const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+  studyContentChanged(id);
+}
+function studyDictationToggle(){
+  if (studyRecognition) { studyRecognition.stop(); return; }
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Speech) { toast('Dikte suara belum didukung browser ini. Coba Chrome di Android.'); return; }
+  const id = studyOpenId, recognition = new Speech();
+  if (!id || !$('#studyEditor')) return;
+  studyDictationRange = studyCaptureRange();
+  recognition.lang = 'id-ID'; recognition.continuous = true; recognition.interimResults = false;
+  recognition.onstart = () => { const b = $('#studyDictateBtn'); if (b) { b.classList.add('dictating'); b.textContent = '⏹️ Stop dikte'; } toast('Dikte aktif. Ucapkan catatanmu.'); };
+  recognition.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) studyDictationInsert(e.results[i][0].transcript, id); };
+  recognition.onerror = e => { const messages = { 'not-allowed':'Izin mikrofon ditolak. Aktifkan izin mikrofon untuk situs ini.', 'no-speech':'Tidak ada suara yang terdeteksi.', 'network':'Dikte memerlukan koneksi jaringan.' }; if (messages[e.error]) toast(messages[e.error]); };
+  recognition.onend = () => { if (studyRecognition === recognition) studyRecognition = null; studyDictationRange = null; const b = $('#studyDictateBtn'); if (b) { b.classList.remove('dictating'); b.textContent = '🎙️ Dikte'; } };
+  studyRecognition = recognition;
+  try { recognition.start(); } catch (e) { studyRecognition = null; studyDictationRange = null; toast('Dikte tidak dapat dimulai. Coba lagi.'); }
+}
+function studyStopDictation(silent){
+  if (!studyRecognition) return;
+  const recognition = studyRecognition; studyRecognition = null; studyDictationRange = null;
+  recognition.onend = null; recognition.onerror = null;
+  try { recognition.stop(); } catch (e) {}
+  const b = $('#studyDictateBtn'); if (b) { b.classList.remove('dictating'); b.textContent = '🎙️ Dikte'; }
+  if (!silent) toast('Dikte dihentikan.');
+}
 function studyPaste(e){
   e.preventDefault(); const cd = e.clipboardData || window.clipboardData; if (!cd) return;
   const html = cd.getData('text/html'), txt = cd.getData('text/plain');
@@ -5245,7 +5324,7 @@ function studyDelete(id){
   openModal(`<h2 class="cond" style="margin:0 0 4px">Hapus catatan?</h2><p class="muted">“${esc(note.t || 'Catatan tanpa judul')}” akan dihapus permanen.</p><div class="row"><button class="btn" onclick="closeModal()">Batal</button><button class="btn warn" onclick="studyDeleteConfirm('${esc(id)}')">Hapus</button></div>`);
 }
 function studyDeleteConfirm(id){
-  phNoteSync(id, ''); S.study.notes = S.study.notes.filter(n => n.id !== id); studyOpenId = null; studyPane = 'list'; save(); closeModal(); renderStudy(); toast('Catatan dihapus.');
+  studyStopDictation(true); phNoteSync(id, ''); S.study.notes = S.study.notes.filter(n => n.id !== id); studyOpenId = null; studyPane = 'list'; save(); closeModal(); renderStudy(); toast('Catatan dihapus.');
 }
 
 /* ================= tab, refresh, mulai ================= */
@@ -5258,7 +5337,7 @@ function renderHUD(){
   $('#avInner').innerHTML = IMG.pilot ? `<img alt="" src="${IMG.pilot}">` : '🧑‍🚀';
 }
 function showTab(t, s){
-  studySaveNow(); if (t !== 'map' && linkMode) { linkMode = false; syncLinkUI(); } $('#app').classList.remove('study-focus'); $('#app').classList.toggle('notes-mode', t === 'notes'); commitJr(); tab = t; sub = t === 'menu' ? (s || null) : null;
+  studySaveNow(); studyStopDictation(true); if (t !== 'map' && linkMode) { linkMode = false; syncLinkUI(); } $('#app').classList.remove('study-focus'); $('#app').classList.toggle('notes-mode', t === 'notes'); commitJr(); tab = t; sub = t === 'menu' ? (s || null) : null;
   $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
   $$('#dock button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   armKey = null; sfx('tap');
